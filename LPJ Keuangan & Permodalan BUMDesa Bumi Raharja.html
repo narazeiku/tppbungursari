@@ -1,0 +1,2043 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BUMDesa Bumi Raharja - Aplikasi Keuangan & EIS</title>
+    <!-- Tailwind CSS CDN with graceful fallback styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        if (window.tailwind) {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+                        colors: {
+                            emerald: {
+                                50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 500: '#10b981',
+                                600: '#059669', 700: '#047857', 800: '#065f46', 900: '#064e3b', 950: '#022c22'
+                            }
+                        }
+                    }
+                }
+            };
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        .rbac-hidden { display: none !important; }
+        .print-only { display: none; }
+        @media print {
+            @page { size: A4 portrait; margin: 12mm; }
+            body { background: #ffffff !important; color: #000000 !important; font-size: 11px !important; }
+            #login-screen, #sidebar, #topbar, .no-print, #toast-container, #diag-banner { display: none !important; }
+            #app-shell { display: block !important; }
+            #main-content { margin-left: 0 !important; padding: 0 !important; width: 100% !important; }
+            .print-only { display: block !important; }
+            table { border-collapse: collapse !important; width: 100% !important; }
+            th, td { border: 1px solid #94a3b8 !important; padding: 5px 7px !important; }
+            thead { background-color: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+        .lpj-page-break { break-before: page; page-break-before: always; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+    <!-- Diagnostic Error Banner (only shown if runtime error occurs) -->
+    <div id="diag-banner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[100] w-[94%] max-w-2xl bg-rose-950 text-rose-50 border border-rose-400 rounded-2xl p-4 shadow-2xl text-xs">
+        <div class="flex items-start justify-between gap-3">
+            <div class="space-y-1">
+                <p class="font-bold text-rose-200"><i class="fa-solid fa-triangle-exclamation mr-1.5"></i>Diagnostik Aplikasi</p>
+                <p id="diag-message" class="font-mono break-all text-rose-100"></p>
+            </div>
+            <button type="button" onclick="hideDiag()" class="px-2.5 py-1 rounded-lg bg-rose-800 hover:bg-rose-700 text-white font-semibold">Tutup</button>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[90] flex flex-col gap-2 max-w-sm"></div>
+
+    <!-- ================= MULTI-ROLE LOGIN SCREEN ================= -->
+    <div id="login-screen" class="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 flex items-center justify-center p-4">
+        <div class="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-slate-900 text-white px-6 py-5 border-b border-slate-800">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-emerald-600 flex items-center justify-center shadow-lg">
+                            <i class="fa-solid fa-building-columns text-lg text-white"></i>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Sistem Internal Pendampingan BUMDesa</p>
+                            <h1 class="text-lg font-extrabold leading-tight">BUMDesa Bumi Raharja</h1>
+                            <p class="text-xs text-slate-300">Desa Wanakerta, Kec. Bungursari, Kab. Purwakarta</p>
+                        </div>
+                    </div>
+                    <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                        RBAC 5 Peran
+                    </span>
+                </div>
+                <div class="mt-4 p-3 rounded-xl bg-amber-500/15 border border-amber-400/30 text-[11px] text-amber-100 flex items-start gap-2">
+                    <i class="fa-solid fa-circle-info text-amber-300 mt-0.5 shrink-0"></i>
+                    <div>
+                        <strong>Disclaimer:</strong> Aplikasi ini adalah sistem internal pendampingan BUMDesa (bukan portal resmi Kemendesa). Jangan masukkan <em>username/password</em> akun Kemendesa di halaman ini.
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Pilih Peran Akses</label>
+                    <div id="login-role-tabs" class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
+                        <button type="button" data-role="Penasihat" onclick="selectLoginRole('Penasihat')" class="role-tab-btn px-2.5 py-2 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-white">Penasihat</button>
+                        <button type="button" data-role="Pengawas" onclick="selectLoginRole('Pengawas')" class="role-tab-btn px-2.5 py-2 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-white">Pengawas</button>
+                        <button type="button" data-role="Bendahara" onclick="selectLoginRole('Bendahara')" class="role-tab-btn px-2.5 py-2 rounded-xl text-xs font-bold transition bg-emerald-600 text-white shadow-sm">Bendahara</button>
+                        <button type="button" data-role="Direktur" onclick="selectLoginRole('Direktur')" class="role-tab-btn px-2.5 py-2 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-white">Direktur</button>
+                        <button type="button" data-role="TPP" onclick="selectLoginRole('TPP')" class="role-tab-btn px-2.5 py-2 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-white">TPP</button>
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 flex items-center justify-between gap-3">
+                    <div>
+                        <p class="font-bold" id="login-role-title">Bendahara / Petugas Akuntansi</p>
+                        <p class="text-[11px] text-emerald-800" id="login-role-desc">Input/edit jurnal, daftar aset, COA, identitas, dan backup data.</p>
+                    </div>
+                    <span id="login-role-badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-600 text-white shrink-0">Input & Edit</span>
+                </div>
+
+                <form id="login-form" onsubmit="submitRoleLogin(event)" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Username Lokal</label>
+                            <input type="text" id="login-username" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">PIN / Password Demo</label>
+                            <input type="password" id="login-password" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                            <i class="fa-solid fa-right-to-bracket"></i> Masuk ke Sistem
+                        </button>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="quickDemoLogin()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+                                <i class="fa-solid fa-bolt text-amber-400 mr-1"></i> Masuk Cepat Demo
+                            </button>
+                            <button type="button" onclick="resetSessionState()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 text-xs font-semibold transition">
+                                Reset Sesi
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+                    <p class="font-semibold text-slate-700"><i class="fa-solid fa-shield-halved text-emerald-600 mr-1"></i> Kredensial Demo Terpisah (PIN: 1234)</p>
+                    <p>Penasihat: <code class="text-slate-700">penasihat</code> &bull; Pengawas: <code class="text-slate-700">pengawas</code> &bull; Bendahara: <code class="text-slate-700">misbah</code> &bull; Direktur: <code class="text-slate-700">asep</code> &bull; TPP: <code class="text-slate-700">tpp</code>.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Backdrop -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
+
+    <!-- Main App Shell -->
+    <div id="app-shell" class="hidden min-h-screen flex">
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-slate-900 text-slate-100 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col shadow-xl">
+            <div class="p-5 border-b border-slate-800 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-building-columns text-lg text-white"></i>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">E-BUMDesa</p>
+                    <h1 id="sidebar-bumdes-name" class="text-sm font-bold truncate">Bumi Raharja</h1>
+                    <p id="sidebar-desa-name" class="text-[11px] text-slate-400 truncate">Ds. Wanakerta</p>
+                </div>
+            </div>
+
+            <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto text-sm">
+                <button onclick="navigate('dashboard')" data-nav="dashboard" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-emerald-600 text-white font-medium transition">
+                    <i class="fa-solid fa-chart-line w-5 text-center"></i> Dashboard & EIS
+                </button>
+                <button onclick="navigate('jurnal')" data-nav="jurnal" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fa-solid fa-book-open w-5 text-center"></i> Jurnal Umum
+                </button>
+                <button onclick="navigate('aset')" data-nav="aset" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fa-solid fa-boxes-stacked w-5 text-center"></i> Daftar Aset & Penyusutan
+                </button>
+                <button onclick="navigate('permodalan')" data-nav="permodalan" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fa-solid fa-coins w-5 text-center"></i> Permodalan
+                </button>
+                <button onclick="navigate('bukubesar')" data-nav="bukubesar" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fa-solid fa-file-invoice w-5 text-center"></i> Buku Besar
+                </button>
+                <button onclick="navigate('neracasaldo')" data-nav="neracasaldo" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fa-solid fa-scale-balanced w-5 text-center"></i> Neraca Saldo
+                </button>
+                <button onclick="navigate('laporan')" data-nav="laporan" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fa-solid fa-print w-5 text-center"></i> Laporan Keuangan
+                </button>
+                <button onclick="navigate('lpj')" data-nav="lpj" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fa-solid fa-file-signature w-5 text-center"></i> LPJ Keuangan
+                </button>
+                <button onclick="navigate('coa')" data-nav="coa" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fa-solid fa-list-ol w-5 text-center"></i> Daftar Akun (COA)
+                </button>
+                <button onclick="navigate('pengaturan')" data-nav="pengaturan" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fa-solid fa-sliders w-5 text-center"></i> Identitas & Cloud
+                </button>
+            </nav>
+
+            <div class="p-4 border-t border-slate-800 text-xs text-slate-400 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span>Tahun Buku</span>
+                    <span id="sidebar-tahun" class="font-semibold text-emerald-400">2025</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span>Status Periode</span>
+                    <span id="sidebar-periode-status" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">TERBUKA</span>
+                </div>
+                <div class="flex items-center gap-1.5 text-[11px] text-slate-500">
+                    <i class="fa-solid fa-shield-halved text-emerald-500"></i>
+                    <span>Kepmendesa PDTT 136/2022</span>
+                </div>
+            </div>
+        </aside>
+
+        <div id="main-content" class="flex-1 lg:ml-64 flex flex-col min-w-0">
+            <header id="topbar" class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button type="button" onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+                        <i class="fa-solid fa-bars text-lg"></i>
+                    </button>
+                    <div class="min-w-0">
+                        <h2 id="page-title" class="text-base sm:text-lg font-bold text-slate-900 truncate">Dashboard & EIS</h2>
+                        <p id="page-subtitle" class="text-xs text-slate-500 truncate">Kec. Bungursari, Kab. Purwakarta</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-900 text-emerald-300">
+                        <i class="fa-solid fa-user-shield"></i> <span id="active-role-label">Bendahara</span>
+                    </span>
+                    <span id="global-balance-badge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <i class="fa-solid fa-circle-check"></i> Seimbang
+                    </span>
+                    <button type="button" onclick="navigate('jurnal')" class="rbac-write inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                        <i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">Input Jurnal</span>
+                    </button>
+                    <button type="button" onclick="logoutRole()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-semibold transition">
+                        <i class="fa-solid fa-right-from-bracket"></i> <span class="hidden md:inline">Keluar</span>
+                    </button>
+                </div>
+            </header>
+
+            <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+                <div id="readonly-role-banner" class="hidden no-print p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-lock text-amber-600"></i>
+                        <span>Mode <strong>Baca Saja (Read-Only)</strong> aktif untuk peran <strong id="readonly-role-name">-</strong>.</span>
+                    </div>
+                    <span class="text-[11px] font-semibold text-amber-700">Catatan Review Tersedia di Dashboard</span>
+                </div>
+
+                <div id="periode-locked-banner" class="hidden no-print p-3.5 rounded-2xl bg-slate-900 text-slate-100 border border-slate-700 text-xs flex items-center gap-2">
+                    <i class="fa-solid fa-shield-check text-emerald-400"></i>
+                    <span><strong>Periode Buku Ditutup / Dikunci</strong> oleh Direktur. Mutasi jurnal & aset tidak dapat diubah.</span>
+                </div>
+
+                <!-- DASHBOARD -->
+                <section id="view-dashboard" class="view-section space-y-6">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+                        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4 pb-4 border-b border-slate-100">
+                            <div class="space-y-1">
+                                <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    <i class="fa-solid fa-building-columns"></i> Profil & Identitas BUMDesa
+                                </div>
+                                <h3 id="dash-bumdes-name" class="text-xl sm:text-2xl font-extrabold text-slate-900">BUMDesa Bumi Raharja</h3>
+                                <p id="dash-bumdes-location" class="text-xs sm:text-sm text-slate-600">Desa Wanakerta, Kec. Bungursari, Kab. Purwakarta</p>
+                                <p id="dash-bumdes-address" class="text-xs text-slate-500"><i class="fa-solid fa-location-dot mr-1 text-emerald-600"></i>Jl. Alternatif Sadang - BIC</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 no-print">
+                                <span id="dash-status-bh" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">Terdaftar Badan Hukum</span>
+                                <button type="button" onclick="navigate('pengaturan')" class="px-3.5 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 pt-4 text-xs">
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                <p class="text-[10px] uppercase font-bold text-slate-400">Unit Usaha</p>
+                                <p id="dash-unit" class="font-bold text-slate-800 mt-0.5">Ketahanan Pangan</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                <p class="text-[10px] uppercase font-bold text-slate-400">Penasihat (Ex-Officio)</p>
+                                <p id="dash-penasihat" class="font-bold text-slate-800 mt-0.5">Kepala Desa Wanakerta</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                <p class="text-[10px] uppercase font-bold text-slate-400">Pengawas (Internal)</p>
+                                <p id="dash-pengawas" class="font-bold text-slate-800 mt-0.5">BPD / Pengawas Desa</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                <p class="text-[10px] uppercase font-bold text-slate-400">Direktur</p>
+                                <p id="dash-direktur" class="font-bold text-slate-800 mt-0.5">Asep Suhana</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                <p class="text-[10px] uppercase font-bold text-slate-400">Sekretaris</p>
+                                <p id="dash-sekretaris" class="font-bold text-slate-800 mt-0.5">Deni Eka Purnama</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                <p class="text-[10px] uppercase font-bold text-slate-400">Bendahara / Akuntansi</p>
+                                <p id="dash-bendahara" class="font-bold text-slate-800 mt-0.5">Misbah</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 text-xs">
+                            <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200">
+                                <p class="text-[10px] uppercase font-bold text-emerald-700">TPP / Pendamping Lokal Desa (Fasilitator)</p>
+                                <p id="dash-tpp" class="font-bold text-slate-800 mt-0.5">Pendamping Lokal Desa</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                <p class="text-[10px] uppercase font-bold text-slate-400">Badan Hukum & AHU</p>
+                                <p id="dash-ahu-detail" class="font-bold text-slate-800 mt-0.5">Terdaftar Badan Hukum</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KPI Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                            <p class="text-xs font-medium text-slate-500">Total Aset</p>
+                            <p id="kpi-aset" class="text-2xl font-extrabold text-slate-900 mt-1">Rp 0</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                            <p class="text-xs font-medium text-slate-500">Total Kewajiban</p>
+                            <p id="kpi-kewajiban" class="text-2xl font-extrabold text-slate-900 mt-1">Rp 0</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                            <p class="text-xs font-medium text-slate-500">Total Ekuitas</p>
+                            <p id="kpi-ekuitas" class="text-2xl font-extrabold text-emerald-700 mt-1">Rp 0</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                            <p class="text-xs font-medium text-slate-500">Pendapatan YTD</p>
+                            <p id="kpi-pendapatan" class="text-2xl font-extrabold text-sky-700 mt-1">Rp 0</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                            <p class="text-xs font-medium text-slate-500">Beban YTD</p>
+                            <p id="kpi-beban" class="text-2xl font-extrabold text-amber-700 mt-1">Rp 0</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                            <p class="text-xs font-medium text-slate-500">Laba / Rugi Bersih</p>
+                            <p id="kpi-laba" class="text-2xl font-extrabold text-slate-900 mt-1">Rp 0</p>
+                        </div>
+                    </div>
+
+                    <!-- Charts -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                            <h3 class="text-sm font-bold text-slate-900 mb-3">Perbandingan Pendapatan vs Beban</h3>
+                            <div class="h-60"><canvas id="chart-pnl"></canvas></div>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                            <h3 class="text-sm font-bold text-slate-900 mb-3">Struktur Neraca</h3>
+                            <div class="h-60"><canvas id="chart-balance"></canvas></div>
+                        </div>
+                    </div>
+
+                    <!-- EIS Score -->
+                    <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">Executive Information System (EIS) & Skor Kesehatan</h3>
+                                <p class="text-xs text-slate-500">Evaluasi otomatis 8 indikator keuangan BUMDesa.</p>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span id="eis-score" class="text-3xl font-extrabold text-slate-700">0 / 100</span>
+                                <span id="eis-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">BELUM DINILAI</span>
+                            </div>
+                        </div>
+                        <div id="eis-indicators" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-4"></div>
+                    </div>
+
+                    <!-- Review & TPP Notes -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 no-print">
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+                            <h3 class="text-sm font-bold text-slate-900"><i class="fa-solid fa-clipboard-check text-emerald-600 mr-1.5"></i>Catatan Review (Penasihat / Pengawas)</h3>
+                            <form onsubmit="addRoleNote(event, 'review')" class="rbac-review-write flex gap-2">
+                                <input type="text" id="review-note-input" required placeholder="Tulis catatan review / opini..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-emerald-500">
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Simpan</button>
+                            </form>
+                            <div id="review-notes-list" class="space-y-2 max-h-44 overflow-y-auto text-xs"></div>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+                            <h3 class="text-sm font-bold text-slate-900"><i class="fa-solid fa-handshake-angle text-sky-600 mr-1.5"></i>Catatan Fasilitasi (TPP)</h3>
+                            <form onsubmit="addRoleNote(event, 'tpp')" class="rbac-tpp-write flex gap-2">
+                                <input type="text" id="tpp-note-input" required placeholder="Tulis catatan pendampingan..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-emerald-500">
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-sky-700 text-white text-xs font-semibold">Simpan</button>
+                            </form>
+                            <div id="tpp-notes-list" class="space-y-2 max-h-44 overflow-y-auto text-xs"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- JURNAL UMUM -->
+                <section id="view-jurnal" class="view-section hidden space-y-6">
+                    <div class="rbac-write bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+                        <h3 class="text-base font-bold text-slate-900 mb-4">Input Jurnal Umum (Double-Entry)</h3>
+                        <form id="jurnal-form" onsubmit="submitJurnal(event)" class="space-y-4">
+                            <input type="hidden" id="jurnal-edit-id">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal</label>
+                                    <input type="date" id="jurnal-tanggal" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">No. Bukti</label>
+                                    <input type="text" id="jurnal-bukti" placeholder="BKM-001" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Uraian Transaksi</label>
+                                    <input type="text" id="jurnal-uraian" required placeholder="Penyertaan modal desa..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                                </div>
+                            </div>
+                            <div id="jurnal-lines" class="space-y-2"></div>
+                            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                                <button type="button" onclick="addJurnalLine()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold hover:bg-slate-50">
+                                    <i class="fa-solid fa-plus mr-1"></i> Tambah Baris
+                                </button>
+                                <div class="flex flex-wrap items-center gap-4 text-xs font-bold">
+                                    <span>Debit: <span id="jurnal-total-debit" class="text-slate-900">Rp 0</span></span>
+                                    <span>Kredit: <span id="jurnal-total-kredit" class="text-slate-900">Rp 0</span></span>
+                                    <span id="jurnal-balance-status" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">Belum Seimbang</span>
+                                </div>
+                            </div>
+                            <div class="flex gap-2">
+                                <button type="submit" id="btn-simpan-jurnal" disabled class="px-5 py-2.5 rounded-xl bg-emerald-600 disabled:bg-slate-300 text-white text-xs font-bold">
+                                    Simpan Jurnal
+                                </button>
+                                <button type="button" onclick="resetJurnalForm()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold">
+                                    Bersihkan
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+                        <h3 class="text-base font-bold text-slate-900 mb-3">Riwayat Jurnal Umum</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs text-left">
+                                <thead class="bg-slate-50 text-slate-600 uppercase">
+                                    <tr>
+                                        <th class="px-3 py-2.5">Tanggal</th>
+                                        <th class="px-3 py-2.5">Bukti</th>
+                                        <th class="px-3 py-2.5">Uraian</th>
+                                        <th class="px-3 py-2.5">Akun</th>
+                                        <th class="px-3 py-2.5 text-right">Debit</th>
+                                        <th class="px-3 py-2.5 text-right">Kredit</th>
+                                        <th class="px-3 py-2.5 text-center no-print">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="jurnal-table-body" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ASET & PENYUSUTAN -->
+                <section id="view-aset" class="view-section hidden space-y-6">
+                    <div class="rbac-write bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+                        <h3 class="text-base font-bold text-slate-900 mb-4">Tambah / Edit Aset Tetap</h3>
+                        <form id="aset-form" onsubmit="submitAset(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                            <input type="hidden" id="aset-edit-id">
+                            <input type="text" id="aset-nama" required placeholder="Nama Aset (cth: Laptop)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                            <select id="aset-kategori" onchange="toggleUmurAset()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                                <option value="Tanah">Tanah (Tidak Disusutkan)</option>
+                                <option value="Kendaraan">Kendaraan</option>
+                                <option value="Peralatan & Mesin" selected>Peralatan & Mesin</option>
+                                <option value="Meubelair & Inventaris">Meubelair & Inventaris</option>
+                            </select>
+                            <input type="number" id="aset-harga" required min="0" step="1" placeholder="Harga Perolehan" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                            <input type="number" id="aset-umur" required min="0" max="50" value="4" placeholder="Umur (Tahun)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                            <div class="flex gap-2">
+                                <button type="submit" class="flex-1 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Simpan</button>
+                                <button type="button" onclick="resetAsetForm()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold">Reset</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">Daftar Aset & Penyusutan (Garis Lurus)</h3>
+                                <p class="text-xs text-slate-500">Tanah tidak disusutkan. Posting jurnal penyusutan dilakukan oleh Direktur.</p>
+                            </div>
+                            <button type="button" onclick="catatJurnalPenyusutanOtomatis()" class="rbac-direktur-post px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
+                                <i class="fa-solid fa-wand-magic-sparkles text-emerald-400 mr-1.5"></i> Catat Jurnal Penyusutan Otomatis
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs text-left">
+                                <thead class="bg-slate-50 text-slate-600 uppercase">
+                                    <tr>
+                                        <th class="px-3 py-2.5">Nama Aset</th>
+                                        <th class="px-3 py-2.5">Kategori</th>
+                                        <th class="px-3 py-2.5 text-right">Harga Perolehan</th>
+                                        <th class="px-3 py-2.5 text-center">Umur</th>
+                                        <th class="px-3 py-2.5 text-right">Susut / Tahun</th>
+                                        <th class="px-3 py-2.5 text-right">Susut / Bulan</th>
+                                        <th class="px-3 py-2.5 text-right">Akumulasi</th>
+                                        <th class="px-3 py-2.5 text-right">Nilai Buku</th>
+                                        <th class="px-3 py-2.5 text-center no-print">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="aset-table-body" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PERMODALAN MULTI-TAHUN -->
+                <section id="view-permodalan" class="view-section hidden space-y-6">
+                    <div class="rbac-write bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">Input / Edit Riwayat Permodalan Tahunan</h3>
+                                <p class="text-xs text-slate-500">Catat penyertaan modal desa, masyarakat, hibah, saldo laba/cadangan, atau pinjaman modal sesuai Kepmendesa PDTT No. 136/2022.</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Bendahara</span>
+                        </div>
+                        <form id="modal-form" onsubmit="submitModal(event)" class="space-y-3">
+                            <input type="hidden" id="modal-edit-id">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Tahun Buku</label>
+                                    <input type="number" id="modal-tahun" required min="2015" max="2099" value="2025" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Permodalan</label>
+                                    <select id="modal-jenis" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                                        <option value="Penyertaan Modal Desa">Penyertaan Modal Desa</option>
+                                        <option value="Penyertaan Modal Masyarakat">Penyertaan Modal Masyarakat</option>
+                                        <option value="Hibah / Bantuan Permodalan">Hibah / Bantuan Permodalan</option>
+                                        <option value="Saldo Laba / Cadangan">Saldo Laba / Cadangan</option>
+                                        <option value="Pinjaman / Utang Modal">Pinjaman / Utang Modal</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Sumber / Pihak</label>
+                                    <input type="text" id="modal-sumber" required placeholder="APBDes Desa Wanakerta..." class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Referensi (Perdes / SK / BA)</label>
+                                    <input type="text" id="modal-ref" placeholder="Perdes No. ... / BA Musdes" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Modal Awal Tahun (Rp)</label>
+                                    <input type="number" id="modal-awal" min="0" step="1" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-right">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Penambahan Tahun Berjalan (Rp)</label>
+                                    <input type="number" id="modal-tambah" min="0" step="1" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-right">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Pengurangan / Pembagian (Rp)</label>
+                                    <input type="number" id="modal-kurang" min="0" step="1" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-right">
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                                    <input type="checkbox" id="modal-post-jurnal" class="rounded border-slate-300 text-emerald-600">
+                                    Posting Jurnal Umum Seimbang otomatis (saat simpan baru)
+                                </label>
+                                <div class="flex gap-2">
+                                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Simpan Permodalan</button>
+                                    <button type="button" onclick="resetModalForm()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold">Reset</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                        <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                            <h3 class="text-sm font-bold text-slate-900 mb-3">Grafik Perbandingan Modal Antar Tahun (YoY)</h3>
+                            <div class="h-60"><canvas id="chart-modal-yoy"></canvas></div>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3 text-xs">
+                            <h3 class="text-sm font-bold text-slate-900">Ringkasan Permodalan Aktif</h3>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between">
+                                <span class="text-slate-500">Total Modal Akhir</span>
+                                <span id="modal-kpi-akhir" class="font-extrabold text-emerald-700">Rp 0</span>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between">
+                                <span class="text-slate-500">Total Penambahan</span>
+                                <span id="modal-kpi-tambah" class="font-bold text-slate-900">Rp 0</span>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between">
+                                <span class="text-slate-500">Total Pengurangan</span>
+                                <span id="modal-kpi-kurang" class="font-bold text-rose-700">Rp 0</span>
+                            </div>
+                            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px]">
+                                <strong>Verifikasi Direktur:</strong> Asep Suhana dapat memverifikasi/mengunci baris permodalan setelah diperiksa.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                        <h3 class="text-base font-bold text-slate-900">Tabel Perbandingan Permodalan Tahun ke Tahun (YoY)</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs text-left">
+                                <thead class="bg-slate-50 text-slate-600 uppercase">
+                                    <tr>
+                                        <th class="px-3 py-2.5">Tahun</th>
+                                        <th class="px-3 py-2.5 text-right">Modal Awal</th>
+                                        <th class="px-3 py-2.5 text-right">Penambahan</th>
+                                        <th class="px-3 py-2.5 text-right">Pengurangan</th>
+                                        <th class="px-3 py-2.5 text-right">Modal Akhir</th>
+                                        <th class="px-3 py-2.5 text-right">Delta YoY</th>
+                                        <th class="px-3 py-2.5 text-right">% YoY</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="modal-yoy-body" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                        <h3 class="text-base font-bold text-slate-900">Daftar Entri Permodalan</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs text-left">
+                                <thead class="bg-slate-50 text-slate-600 uppercase">
+                                    <tr>
+                                        <th class="px-3 py-2.5">Tahun</th>
+                                        <th class="px-3 py-2.5">Jenis</th>
+                                        <th class="px-3 py-2.5">Sumber &amp; Referensi</th>
+                                        <th class="px-3 py-2.5 text-right">Awal</th>
+                                        <th class="px-3 py-2.5 text-right">Tambah</th>
+                                        <th class="px-3 py-2.5 text-right">Kurang</th>
+                                        <th class="px-3 py-2.5 text-right">Akhir</th>
+                                        <th class="px-3 py-2.5 text-center">Status</th>
+                                        <th class="px-3 py-2.5 text-center no-print">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="modal-table-body" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- BUKU BESAR -->
+                <section id="view-bukubesar" class="view-section hidden space-y-4">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <h3 class="text-base font-bold text-slate-900">Buku Besar</h3>
+                            <select id="bukubesar-akun" onchange="renderBukuBesar()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold min-w-[260px]"></select>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs text-left">
+                                <thead class="bg-slate-50 text-slate-600 uppercase">
+                                    <tr>
+                                        <th class="px-3 py-2.5">Tanggal</th>
+                                        <th class="px-3 py-2.5">Uraian</th>
+                                        <th class="px-3 py-2.5 text-right">Debit</th>
+                                        <th class="px-3 py-2.5 text-right">Kredit</th>
+                                        <th class="px-3 py-2.5 text-right">Saldo</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bukubesar-table-body" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- NERACA SALDO -->
+                <section id="view-neracasaldo" class="view-section hidden">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                        <h3 class="text-base font-bold text-slate-900">Neraca Saldo</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs text-left">
+                                <thead class="bg-slate-50 text-slate-600 uppercase">
+                                    <tr>
+                                        <th class="px-3 py-2.5">Kode</th>
+                                        <th class="px-3 py-2.5">Nama Akun</th>
+                                        <th class="px-3 py-2.5 text-right">Debit</th>
+                                        <th class="px-3 py-2.5 text-right">Kredit</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="neracasaldo-table-body" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- LAPORAN KEUANGAN -->
+                <section id="view-laporan" class="view-section hidden space-y-5">
+                    <div class="no-print flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="switchReportTab('labarugi')" id="rep-btn-labarugi" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white">Laba Rugi</button>
+                            <button type="button" onclick="switchReportTab('neraca')" id="rep-btn-neraca" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700">Neraca</button>
+                            <button type="button" onclick="switchReportTab('lak')" id="rep-btn-lak" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700">Arus Kas (LAK)</button>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="togglePeriodeLock()" class="rbac-direktur-close px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">
+                                <i class="fa-solid fa-lock mr-1"></i> <span id="label-tutup-buku">Tutup Buku / Kunci Periode</span>
+                            </button>
+                            <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
+                                <i class="fa-solid fa-print mr-1"></i> Cetak / PDF
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
+                        <div class="text-center border-b border-slate-200 pb-4">
+                            <p class="text-xs font-bold uppercase text-slate-500" id="kop-pemda">PEMERINTAH KABUPATEN PURWAKARTA</p>
+                            <h3 class="text-lg font-extrabold text-slate-900" id="kop-bumdes">BUMDesa Bumi Raharja</h3>
+                            <p class="text-xs text-slate-500" id="kop-alamat">Jl. Alternatif Sadang - BIC, Desa Wanakerta, Kec. Bungursari</p>
+                            <p id="laporan-judul" class="text-sm font-bold text-emerald-700 mt-2">LAPORAN LABA RUGI</p>
+                        </div>
+                        <div id="laporan-content" class="text-xs space-y-3"></div>
+                        <div class="grid grid-cols-2 gap-6 pt-8 text-center text-xs">
+                            <div>
+                                <p class="text-slate-500">Mengetahui, Direktur</p>
+                                <p class="font-bold text-slate-900 mt-14 underline" id="ttd-direktur">Asep Suhana</p>
+                            </div>
+                            <div>
+                                <p class="text-slate-500">Dibuat oleh, Bendahara / Akuntansi</p>
+                                <p class="font-bold text-slate-900 mt-14 underline" id="ttd-akuntan">Misbah</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- LPJ KEUANGAN (SEMESTER I / SEMESTER II / TAHUNAN) -->
+                <section id="view-lpj" class="view-section hidden space-y-5">
+                    <div class="no-print bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-wrap items-end justify-between gap-4">
+                        <div class="flex flex-wrap items-end gap-3">
+                            <div>
+                                <label for="lpj-periode" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Periode LPJ</label>
+                                <select id="lpj-periode" onchange="renderLPJ()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
+                                    <option value="S1">Semester I (Jan – Jun)</option>
+                                    <option value="S2">Semester II (Jul – Des)</option>
+                                    <option value="TAHUNAN" selected>Tahunan (Jan – Des)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="lpj-tahun" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Tahun Buku</label>
+                                <input type="number" id="lpj-tahun" onchange="renderLPJ()" min="2020" max="2099" class="w-28 px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
+                            </div>
+                            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 cursor-pointer">
+                                <input type="checkbox" id="lpj-include-signers" checked onchange="renderLPJ()" class="rounded border-slate-300 text-emerald-600">
+                                Sertakan TTD Penasihat &amp; Pengawas
+                            </label>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="printLPJ('portrait')" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
+                                <i class="fa-solid fa-print mr-1.5"></i> Cetak LPJ (A4)
+                            </button>
+                            <button type="button" onclick="printLPJ('landscape')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
+                                <i class="fa-solid fa-file-pdf mr-1.5"></i> Cetak / PDF (F4/Landscape)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="lpj-document" class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
+                        <div class="text-center border-b-2 border-slate-900 pb-4 space-y-1">
+                            <p class="text-xs font-bold uppercase tracking-wider text-slate-600" id="lpj-kop-pemda">PEMERINTAH KABUPATEN PURWAKARTA</p>
+                            <h3 class="text-xl font-extrabold text-slate-900 uppercase" id="lpj-kop-bumdes">BUMDesa Bumi Raharja</h3>
+                            <p class="text-xs text-slate-600" id="lpj-kop-alamat">Jl. Alternatif Sadang - BIC, Desa Wanakerta, Kec. Bungursari</p>
+                            <div class="pt-2">
+                                <h4 class="text-sm sm:text-base font-extrabold text-emerald-800 uppercase tracking-wide">LAPORAN PERTANGGUNGJAWABAN (LPJ) KEUANGAN</h4>
+                                <p id="lpj-periode-label" class="text-xs font-bold text-slate-700">Periode Tahunan (Januari – Desember 2025)</p>
+                            </div>
+                        </div>
+
+                        <!-- I. PENDAHULUAN & EIS -->
+                        <div class="space-y-2">
+                            <h5 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 border-l-4 border-emerald-600 pl-2.5">I. Pendahuluan &amp; Ringkasan EIS</h5>
+                            <p class="text-xs text-slate-700 leading-relaxed">
+                                Puji syukur, <strong id="lpj-intro-bumdes">BUMDesa Bumi Raharja</strong> (Desa <span id="lpj-intro-desa">Wanakerta</span>, Kec. <span id="lpj-intro-kec">Bungursari</span>) menyampaikan Laporan Pertanggungjawaban Keuangan <span id="lpj-intro-periode">Tahunan</span> pada Musyawarah Desa sesuai Kepmendesa PDTT No. 136/2022.
+                            </p>
+                            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                    <p class="text-slate-500">Skor EIS Periode</p>
+                                    <p id="lpj-eis-score" class="text-base font-extrabold text-slate-900 mt-0.5">0 / 100</p>
+                                    <p id="lpj-eis-status" class="text-[11px] font-semibold text-slate-600">BELUM DINILAI</p>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                    <p class="text-slate-500">Jumlah Jurnal Periode</p>
+                                    <p id="lpj-jurnal-count" class="text-base font-extrabold text-slate-900 mt-0.5">0 Transaksi</p>
+                                    <p id="lpj-balance-note" class="text-[11px] font-semibold text-emerald-700">Seimbang</p>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                    <p class="text-slate-500">Laba / Rugi Periode</p>
+                                    <p id="lpj-kpi-laba" class="text-base font-extrabold text-slate-900 mt-0.5">Rp 0</p>
+                                    <p class="text-[11px] text-slate-500">Pendapatan – Beban</p>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                    <p class="text-slate-500">Posisi Kas Akhir</p>
+                                    <p id="lpj-kpi-kas" class="text-base font-extrabold text-emerald-700 mt-0.5">Rp 0</p>
+                                    <p class="text-[11px] text-slate-500">Akun 1.1.01.01</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- II. UNIT USAHA & KONSOLIDASI -->
+                        <div class="space-y-2">
+                            <h5 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 border-l-4 border-emerald-600 pl-2.5">II. Unit Usaha &amp; Konsolidasi</h5>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-xs text-left">
+                                    <thead class="bg-slate-50 text-slate-600 uppercase">
+                                        <tr>
+                                            <th class="px-3 py-2">Unit Usaha</th>
+                                            <th class="px-3 py-2">Status / Skema</th>
+                                            <th class="px-3 py-2 text-right">Pendapatan</th>
+                                            <th class="px-3 py-2 text-right">Beban</th>
+                                            <th class="px-3 py-2 text-right">Laba / (Rugi)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="lpj-unit-body" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- III. LAPORAN LABA RUGI -->
+                        <div class="space-y-2">
+                            <h5 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 border-l-4 border-emerald-600 pl-2.5">III. Laporan Laba Rugi</h5>
+                            <div class="border border-slate-200 rounded-xl p-4 space-y-2 text-xs">
+                                <div class="flex justify-between"><span>Pendapatan Usaha</span><span id="lpj-lr-pendapatan" class="font-semibold">Rp 0</span></div>
+                                <div class="flex justify-between"><span>Beban Operasional &amp; Penyusutan</span><span id="lpj-lr-beban" class="font-semibold">Rp 0</span></div>
+                                <div class="flex justify-between pt-1.5 border-t font-extrabold text-emerald-800"><span>Laba / Rugi Bersih</span><span id="lpj-lr-laba">Rp 0</span></div>
+                            </div>
+                        </div>
+
+                        <!-- IV. NERACA -->
+                        <div class="space-y-2">
+                            <h5 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 border-l-4 border-emerald-600 pl-2.5">IV. Neraca (Posisi Keuangan)</h5>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                                <div class="border border-slate-200 rounded-xl p-4 space-y-2">
+                                    <h6 class="font-extrabold text-slate-900 uppercase border-b border-slate-100 pb-1">Aset</h6>
+                                    <div class="flex justify-between"><span>Kas &amp; Bank / Aset Lancar</span><span id="lpj-nr-aset" class="font-semibold">Rp 0</span></div>
+                                    <div class="flex justify-between"><span>Arus Kas Masuk (Debit 1.1.01.01)</span><span id="lpj-ak-masuk" class="font-semibold">Rp 0</span></div>
+                                    <div class="flex justify-between"><span>Arus Kas Keluar (Kredit 1.1.01.01)</span><span id="lpj-ak-keluar" class="font-semibold">Rp 0</span></div>
+                                </div>
+                                <div class="border border-slate-200 rounded-xl p-4 space-y-2">
+                                    <h6 class="font-extrabold text-slate-900 uppercase border-b border-slate-100 pb-1">Kewajiban &amp; Ekuitas</h6>
+                                    <div class="flex justify-between"><span>Total Kewajiban</span><span id="lpj-nr-kewajiban" class="font-semibold">Rp 0</span></div>
+                                    <div class="flex justify-between"><span>Total Ekuitas</span><span id="lpj-nr-ekuitas" class="font-semibold">Rp 0</span></div>
+                                    <div class="flex justify-between font-bold text-slate-900"><span>Saldo Kas Akhir</span><span id="lpj-ak-saldo">Rp 0</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- V. PERUBAHAN EKUITAS & RIWAYAT PERMODALAN TAHUNAN -->
+                        <div class="space-y-2">
+                            <h5 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 border-l-4 border-emerald-600 pl-2.5">V. Perubahan Ekuitas &amp; Riwayat Permodalan Tahunan</h5>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-xs text-left">
+                                    <thead class="bg-slate-50 text-slate-600 uppercase">
+                                        <tr>
+                                            <th class="px-3 py-2">Tahun</th>
+                                            <th class="px-3 py-2 text-right">Modal Awal</th>
+                                            <th class="px-3 py-2 text-right">Penambahan</th>
+                                            <th class="px-3 py-2 text-right">Pengurangan</th>
+                                            <th class="px-3 py-2 text-right">Modal Akhir</th>
+                                            <th class="px-3 py-2 text-right">Delta YoY</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="lpj-modal-yoy-body" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                            <div class="overflow-x-auto pt-2">
+                                <table class="w-full text-xs text-left">
+                                    <thead class="bg-slate-50 text-slate-600 uppercase">
+                                        <tr>
+                                            <th class="px-3 py-2">Nama Aset</th>
+                                            <th class="px-3 py-2">Kategori</th>
+                                            <th class="px-3 py-2 text-right">Harga Perolehan</th>
+                                            <th class="px-3 py-2 text-right">Susut / Periode</th>
+                                            <th class="px-3 py-2 text-right">Nilai Buku Estimasi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="lpj-aset-body" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- VI. RENCANA PEMBAGIAN HASIL USAHA -->
+                        <div class="space-y-2">
+                            <h5 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 border-l-4 border-emerald-600 pl-2.5">VI. Rencana Pembagian Hasil Usaha (SHU / Laba Bersih)</h5>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-xs text-left">
+                                    <thead class="bg-slate-50 text-slate-600 uppercase">
+                                        <tr>
+                                            <th class="px-3 py-2">Peruntukan</th>
+                                            <th class="px-3 py-2 text-right">Porsi (%)</th>
+                                            <th class="px-3 py-2 text-right">Estimasi Nominal (Rp)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="lpj-shu-body" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- VII. KENDALA, RENCANA TAHUN DEPAN & BLOK PENGESAHAN -->
+                        <div class="space-y-3">
+                            <h5 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 border-l-4 border-emerald-600 pl-2.5">VII. Kendala, Rencana Tahun Depan &amp; Catatan Review</h5>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                                <div class="border border-slate-200 rounded-xl p-4 space-y-1.5">
+                                    <h6 class="font-extrabold text-slate-900 uppercase">Catatan Review / Opini Pengawas &amp; Penasihat</h6>
+                                    <div id="lpj-review-notes" class="space-y-1.5 text-slate-700"></div>
+                                </div>
+                                <div class="border border-slate-200 rounded-xl p-4 space-y-1.5">
+                                    <h6 class="font-extrabold text-slate-900 uppercase">Catatan Fasilitasi TPP / Pendamping Lokal Desa</h6>
+                                    <div id="lpj-tpp-notes" class="space-y-1.5 text-slate-700"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-4 space-y-6 text-xs text-center">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                                <div>
+                                    <p class="text-slate-500">Menyetujui, Direktur</p>
+                                    <p class="font-bold text-slate-900 mt-14 underline" id="lpj-ttd-direktur">Asep Suhana</p>
+                                </div>
+                                <div>
+                                    <p class="text-slate-500">Diperiksa oleh, Sekretaris</p>
+                                    <p class="font-bold text-slate-900 mt-14 underline" id="lpj-ttd-sekretaris">Deni Eka Purnama</p>
+                                </div>
+                                <div>
+                                    <p class="text-slate-500">Disusun oleh, Bendahara / Akuntansi</p>
+                                    <p class="font-bold text-slate-900 mt-14 underline" id="lpj-ttd-bendahara">Misbah</p>
+                                </div>
+                            </div>
+                            <div id="lpj-ttd-extra" class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
+                                <div>
+                                    <p class="text-slate-500">Mengetahui, Penasihat (Kepala Desa)</p>
+                                    <p class="font-bold text-slate-900 mt-14 underline" id="lpj-ttd-penasihat">Kepala Desa Wanakerta</p>
+                                </div>
+                                <div>
+                                    <p class="text-slate-500">Dikaji oleh, Pengawas Internal</p>
+                                    <p class="font-bold text-slate-900 mt-14 underline" id="lpj-ttd-pengawas">BPD / Pengawas Desa</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- COA -->
+                <section id="view-coa" class="view-section hidden space-y-6">
+                    <div class="rbac-write bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+                        <h3 class="text-base font-bold text-slate-900 mb-3">Tambah Akun (COA)</h3>
+                        <form onsubmit="addCoaAccount(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                            <input type="text" id="coa-kode" required placeholder="Kode (cth: 1.1.05.01)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                            <input type="text" id="coa-nama" required placeholder="Nama Akun" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                            <select id="coa-kategori" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                                <option value="Aset">Aset</option>
+                                <option value="Kewajiban">Kewajiban</option>
+                                <option value="Ekuitas">Ekuitas</option>
+                                <option value="Pendapatan">Pendapatan</option>
+                                <option value="Beban">Beban</option>
+                            </select>
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Tambah Akun</button>
+                        </form>
+                    </div>
+                    <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs text-left">
+                                <thead class="bg-slate-50 text-slate-600 uppercase">
+                                    <tr>
+                                        <th class="px-3 py-2.5">Kode</th>
+                                        <th class="px-3 py-2.5">Nama Akun</th>
+                                        <th class="px-3 py-2.5">Kategori</th>
+                                        <th class="px-3 py-2.5">Saldo Normal</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="coa-table-body" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PENGATURAN IDENTITAS & CLOUD -->
+                <section id="view-pengaturan" class="view-section hidden space-y-6">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+                        <h3 class="text-base font-bold text-slate-900 mb-4">Identitas & Pengurus BUMDesa</h3>
+                        <form onsubmit="saveIdentitas(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+                            <input type="text" id="id-bumdes" required placeholder="Nama BUMDesa" class="px-3 py-2 rounded-xl border border-slate-300">
+                            <input type="text" id="id-desa" required placeholder="Desa" class="px-3 py-2 rounded-xl border border-slate-300">
+                            <input type="text" id="id-kecamatan" required placeholder="Kecamatan" class="px-3 py-2 rounded-xl border border-slate-300">
+                            <input type="text" id="id-alamat" required placeholder="Alamat" class="px-3 py-2 rounded-xl border border-slate-300">
+                            <input type="text" id="id-unit" required placeholder="Unit Usaha" class="px-3 py-2 rounded-xl border border-slate-300">
+                            <input type="text" id="id-tahun" required placeholder="Tahun Buku" class="px-3 py-2 rounded-xl border border-slate-300">
+                            <input type="text" id="id-status-bh" placeholder="Status Badan Hukum" class="px-3 py-2 rounded-xl border border-slate-300">
+                            <input type="text" id="id-ahu" placeholder="Nomor AHU / SK" class="px-3 py-2 rounded-xl border border-slate-300">
+                            <input type="text" id="id-penasihat" placeholder="Penasihat (Kepala Desa / Ex-Officio)" class="px-3 py-2 rounded-xl border border-slate-300">
+                            <input type="text" id="id-pengawas" placeholder="Pengawas (BPD / Pengawas Internal)" class="px-3 py-2 rounded-xl border border-slate-300">
+                            <input type="text" id="id-direktur" required placeholder="Direktur" class="px-3 py-2 rounded-xl border border-slate-300">
+                            <input type="text" id="id-sekretaris" placeholder="Sekretaris" class="px-3 py-2 rounded-xl border border-slate-300">
+                            <input type="text" id="id-akuntan" required placeholder="Bendahara / Petugas Akuntansi" class="px-3 py-2 rounded-xl border border-slate-300">
+                            <input type="text" id="id-tpp" placeholder="Nama TPP / Pendamping Lokal Desa (Terpisah)" class="px-3 py-2 rounded-xl border border-slate-300">
+                            <div class="sm:col-span-2 lg:col-span-3 pt-1">
+                                <button type="submit" class="rbac-write px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Simpan Identitas</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-3">
+                        <h3 class="text-base font-bold text-slate-900">Backup, Restore & Reset</h3>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="exportJSON()" class="px-4 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">Export JSON</button>
+                            <label class="rbac-write px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold cursor-pointer">
+                                Import JSON <input type="file" accept=".json,application/json" onchange="importJSON(event)" class="hidden">
+                            </label>
+                            <button type="button" onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-700 text-xs font-semibold">Export CSV</button>
+                            <button type="button" onclick="resetToDefaultData()" class="rbac-write px-4 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">Reset ke 0</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-3">
+                        <h3 class="text-base font-bold text-slate-900">Konfigurasi Cloud Sync (Opsional - Supabase REST)</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+                            <input type="url" id="cloud-url" placeholder="https://xxxx.supabase.co" class="px-3 py-2 rounded-xl border border-slate-300">
+                            <input type="password" id="cloud-key" placeholder="Supabase anon key" class="px-3 py-2 rounded-xl border border-slate-300">
+                            <input type="text" id="cloud-doc" value="bumdes_bumi_raharja_2025" class="px-3 py-2 rounded-xl border border-slate-300">
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="saveCloudConfig()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Simpan Config</button>
+                            <button type="button" onclick="pullFromCloud()" class="rbac-write px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold">Tarik Cloud</button>
+                            <button type="button" onclick="pushToCloud()" class="rbac-write px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Kirim ke Cloud</button>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // Global error listeners for clear diagnostics
+        window.addEventListener('error', function (ev) {
+            showDiag((ev && ev.message) ? ev.message : 'Terjadi kesalahan runtime.');
+        });
+        window.addEventListener('unhandledrejection', function (ev) {
+            showDiag('Promise error: ' + (ev && ev.reason ? String(ev.reason) : 'Unknown'));
+        });
+
+        function showDiag(msg) {
+            const el = document.getElementById('diag-banner');
+            const txt = document.getElementById('diag-message');
+            if (el && txt) { txt.textContent = msg; el.classList.remove('hidden'); }
+        }
+        function hideDiag() {
+            const el = document.getElementById('diag-banner');
+            if (el) el.classList.add('hidden');
+        }
+
+        const STORAGE_KEY = 'bumdes_bumi_raharja_clean_v1';
+        const SESSION_KEY = 'bumdes_session_clean_v1';
+        const CLOUD_KEY = 'bumdes_cloud_clean_v1';
+
+        const ROLE_CREDENTIALS = {
+            Penasihat: { user: 'penasihat', pass: '1234', label: 'Penasihat (Kepala Desa)', badge: 'Read-Only + Review', desc: 'Telaah laporan & catatan penasihat (read-only pada mutasi).' },
+            Pengawas:  { user: 'pengawas',  pass: '1234', label: 'Pengawas / BPD',          badge: 'Read-Only + Review', desc: 'Audit internal & catatan opini pengawas (read-only pada mutasi).' },
+            Bendahara: { user: 'misbah',    pass: '1234', label: 'Bendahara / Akuntansi',   badge: 'Input & Edit',       desc: 'Input/edit jurnal, aset, COA, identitas, dan backup data.' },
+            Direktur:  { user: 'asep',      pass: '1234', label: 'Direktur BUMDesa',        badge: 'Review & Tutup Buku',desc: 'Posting jurnal penyusutan, tutup/kunci periode, & cetak LPJ.' },
+            TPP:       { user: 'tpp',       pass: '1234', label: 'TPP / Pendamping',        badge: 'Read-Only + Fasilitasi',desc: 'Pantau laporan & catat fasilitasi pendampingan.' }
+        };
+
+        const DEFAULT_IDENTITAS = {
+            pemda: 'PEMERINTAH KABUPATEN PURWAKARTA',
+            desa: 'Wanakerta',
+            kecamatan: 'Bungursari',
+            bumdes: 'BUMDesa Bumi Raharja',
+            alamat: 'Jl. Alternatif Sadang - BIC',
+            unit: 'Ketahanan Pangan',
+            tahun: '2025',
+            statusBadanHukum: 'Terdaftar Badan Hukum',
+            nomorAhu: '',
+            penasihat: 'Kepala Desa Wanakerta',
+            pengawas: 'BPD / Pengawas Desa',
+            direktur: 'Asep Suhana',
+            sekretaris: 'Deni Eka Purnama',
+            akuntan: 'Misbah',
+            tpp: 'Pendamping Lokal Desa'
+        };
+
+        const DEFAULT_COA = [
+            { kode: '1.1.01.01', nama: 'Kas', kategori: 'Aset', normal: 'Debit' },
+            { kode: '1.1.02.01', nama: 'Bank', kategori: 'Aset', normal: 'Debit' },
+            { kode: '1.1.03.01', nama: 'Piutang Usaha', kategori: 'Aset', normal: 'Debit' },
+            { kode: '1.3.01.01', nama: 'Tanah', kategori: 'Aset', normal: 'Debit' },
+            { kode: '1.3.02.01', nama: 'Kendaraan', kategori: 'Aset', normal: 'Debit' },
+            { kode: '1.3.03.01', nama: 'Peralatan & Mesin', kategori: 'Aset', normal: 'Debit' },
+            { kode: '1.3.04.01', nama: 'Meubelair & Inventaris', kategori: 'Aset', normal: 'Debit' },
+            { kode: '1.3.07.01', nama: 'Akumulasi Penyusutan Aset Tetap', kategori: 'Aset', normal: 'Kredit' },
+            { kode: '2.1.01.01', nama: 'Utang Usaha', kategori: 'Kewajiban', normal: 'Kredit' },
+            { kode: '3.1.01.01', nama: 'Modal Desa / Penyertaan Modal', kategori: 'Ekuitas', normal: 'Kredit' },
+            { kode: '4.1.01.01', nama: 'Pendapatan Usaha', kategori: 'Pendapatan', normal: 'Kredit' },
+            { kode: '6.1.01.01', nama: 'Beban Operasional', kategori: 'Beban', normal: 'Debit' },
+            { kode: '6.1.05.01', nama: 'Beban Penyusutan Aset Tetap', kategori: 'Beban', normal: 'Debit' }
+        ];
+
+        function createZeroState() {
+            return {
+                identitas: Object.assign({}, DEFAULT_IDENTITAS),
+                coa: DEFAULT_COA.map(function (c) { return Object.assign({}, c); }),
+                jurnal: [],
+                aset: [],
+                permodalan: [],
+                periodeLocked: false,
+                notes: { review: [], tpp: [] }
+            };
+        }
+
+        function loadState() {
+            try {
+                var raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return createZeroState();
+                var p = JSON.parse(raw);
+                var base = createZeroState();
+                base.identitas = Object.assign({}, DEFAULT_IDENTITAS, p.identitas || {});
+                if (Array.isArray(p.coa) && p.coa.length) base.coa = p.coa;
+                if (Array.isArray(p.jurnal)) base.jurnal = p.jurnal;
+                if (Array.isArray(p.aset)) base.aset = p.aset;
+                if (Array.isArray(p.permodalan)) base.permodalan = p.permodalan;
+                base.periodeLocked = Boolean(p.periodeLocked);
+                base.notes = {
+                    review: (p.notes && Array.isArray(p.notes.review)) ? p.notes.review : [],
+                    tpp: (p.notes && Array.isArray(p.notes.tpp)) ? p.notes.tpp : []
+                };
+                return base;
+            } catch (e) {
+                return createZeroState();
+            }
+        }
+
+        var appState = loadState();
+        var activeSession = null;
+        var selectedRole = 'Bendahara';
+        var currentReport = 'labarugi';
+        var chartPnL = null;
+        var chartBalance = null;
+        var chartModalYoY = null;
+        }
+
+        function loadSession() {
+            try {
+                var raw = sessionStorage.getItem(SESSION_KEY);
+                if (!raw) return null;
+                var s = JSON.parse(raw);
+                return (s && ROLE_CREDENTIALS[s.role]) ? s : null;
+            } catch (e) { return null; }
+        }
+
+        function saveSession(s) {
+            activeSession = s;
+            try {
+                if (s) sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
+                else sessionStorage.removeItem(SESSION_KEY);
+            } catch (e) {}
+        }
+
+        function getRole() { return activeSession ? activeSession.role : null; }
+        function canWrite() { return getRole() === 'Bendahara' && !appState.periodeLocked; }
+        function canPostDepreciation() { return getRole() === 'Direktur' && !appState.periodeLocked; }
+        function canVerifyCapital() { return getRole() === 'Direktur'; }
+        function canClosePeriod() { return getRole() === 'Direktur'; }
+        function canReviewNote() { var r = getRole(); return r === 'Penasihat' || r === 'Pengawas'; }
+        function canTppNote() { return getRole() === 'TPP'; }
+
+        function selectLoginRole(role) {
+            if (!ROLE_CREDENTIALS[role]) return;
+            selectedRole = role;
+            var cfg = ROLE_CREDENTIALS[role];
+            document.querySelectorAll('.role-tab-btn').forEach(function (btn) {
+                var active = btn.getAttribute('data-role') === role;
+                btn.className = active
+                    ? 'role-tab-btn px-2.5 py-2 rounded-xl text-xs font-bold transition bg-emerald-600 text-white shadow-sm'
+                    : 'role-tab-btn px-2.5 py-2 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-white';
+            });
+            document.getElementById('login-role-title').textContent = cfg.label;
+            document.getElementById('login-role-desc').textContent = cfg.desc;
+            document.getElementById('login-role-badge').textContent = cfg.badge;
+            document.getElementById('login-username').value = cfg.user;
+            document.getElementById('login-password').value = cfg.pass;
+        }
+
+        function submitRoleLogin(e) {
+            e.preventDefault();
+            var cfg = ROLE_CREDENTIALS[selectedRole];
+            var u = (document.getElementById('login-username').value || '').trim().toLowerCase();
+            var p = (document.getElementById('login-password').value || '').trim();
+            if (u !== cfg.user || p !== cfg.pass) {
+                showToast('Kredensial demo tidak sesuai (' + cfg.user + ' / ' + cfg.pass + ').', 'error');
+                return;
+            }
+            saveSession({ role: selectedRole, user: u });
+            syncAuth();
+            refreshAll();
+            showToast('Masuk sebagai ' + cfg.label + '.');
+        }
+
+        function quickDemoLogin() {
+            var cfg = ROLE_CREDENTIALS[selectedRole];
+            saveSession({ role: selectedRole, user: cfg.user });
+            syncAuth();
+            refreshAll();
+            showToast('Masuk cepat demo sebagai ' + cfg.label + '.');
+        }
+
+        function resetSessionState() {
+            saveSession(null);
+            selectLoginRole('Bendahara');
+            syncAuth();
+            showToast('Sesi direset.');
+        }
+
+        function logoutRole() {
+            saveSession(null);
+            syncAuth();
+            showToast('Keluar dari sesi peran.');
+        }
+
+        function syncAuth() {
+            var logged = Boolean(getRole());
+            document.getElementById('login-screen').classList.toggle('hidden', logged);
+            document.getElementById('app-shell').classList.toggle('hidden', !logged);
+            if (!logged) selectLoginRole(selectedRole || 'Bendahara');
+        }
+
+        function applyRBAC() {
+            var r = getRole();
+            if (!r) return;
+            document.getElementById('active-role-label').textContent = r;
+            var ro = (r === 'Penasihat' || r === 'Pengawas' || r === 'TPP');
+            document.getElementById('readonly-role-banner').classList.toggle('hidden', !ro);
+            document.getElementById('readonly-role-name').textContent = r;
+            document.getElementById('periode-locked-banner').classList.toggle('hidden', !appState.periodeLocked);
+
+            var pBadge = document.getElementById('sidebar-periode-status');
+            pBadge.textContent = appState.periodeLocked ? 'TERKUNCI' : 'TERBUKA';
+            pBadge.className = appState.periodeLocked
+                ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300'
+                : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300';
+
+            document.querySelectorAll('.rbac-write').forEach(function (el) { el.classList.toggle('rbac-hidden', !canWrite()); });
+            document.querySelectorAll('.rbac-direktur-post').forEach(function (el) { el.classList.toggle('rbac-hidden', !canPostDepreciation()); });
+            document.querySelectorAll('.rbac-direktur-close').forEach(function (el) { el.classList.toggle('rbac-hidden', !canClosePeriod()); });
+            document.querySelectorAll('.rbac-review-write').forEach(function (el) { el.classList.toggle('rbac-hidden', !canReviewNote()); });
+            document.querySelectorAll('.rbac-tpp-write').forEach(function (el) { el.classList.toggle('rbac-hidden', !canTppNote()); });
+
+            var lbl = document.getElementById('label-tutup-buku');
+            if (lbl) lbl.textContent = appState.periodeLocked ? 'Buka Kunci Periode' : 'Tutup Buku / Kunci Periode';
+        }
+
+        function toggleSidebar(open) {
+            var sb = document.getElementById('sidebar');
+            var bd = document.getElementById('sidebar-backdrop');
+            if (open) { sb.classList.remove('-translate-x-full'); bd.classList.remove('hidden'); }
+            else { sb.classList.add('-translate-x-full'); bd.classList.add('hidden'); }
+        }
+
+        function navigate(view) {
+            document.querySelectorAll('.view-section').forEach(function (s) { s.classList.add('hidden'); });
+            var target = document.getElementById('view-' + view);
+            if (target) target.classList.remove('hidden');
+            document.querySelectorAll('.nav-item').forEach(function (b) {
+                var act = b.getAttribute('data-nav') === view;
+                b.className = act
+                    ? 'nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-emerald-600 text-white font-medium transition'
+                    : 'nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition';
+            });
+            var titles = {
+                dashboard: 'Dashboard & EIS', jurnal: 'Jurnal Umum', aset: 'Daftar Aset & Penyusutan',
+                permodalan: 'Permodalan', bukubesar: 'Buku Besar', neracasaldo: 'Neraca Saldo',
+                laporan: 'Laporan Keuangan', lpj: 'LPJ Keuangan', coa: 'Daftar Akun (COA)',
+                pengaturan: 'Identitas & Cloud'
+            };
+            document.getElementById('page-title').textContent = titles[view] || 'Dashboard';
+            if (view === 'lpj') renderLPJ();
+            if (view === 'permodalan') renderPermodalan();
+            toggleSidebar(false);
+        }
+
+        function fmtRp(n) {
+            var num = Number(n) || 0;
+            return (num < 0 ? '-Rp ' : 'Rp ') + Math.abs(Math.round(num)).toLocaleString('id-ID');
+        }
+
+        function showToast(msg, type) {
+            var c = document.getElementById('toast-container');
+            if (!c) return;
+            var d = document.createElement('div');
+            var cls = type === 'error' ? 'bg-rose-700 text-white' : 'bg-slate-900 text-white';
+            d.className = 'px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg ' + cls;
+            d.textContent = msg;
+            c.appendChild(d);
+            setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 3200);
+        }
+
+        function computeBalances() {
+            var map = {};
+            appState.coa.forEach(function (a) { map[a.kode] = { debit: 0, kredit: 0 }; });
+            var totalD = 0, totalK = 0;
+            appState.jurnal.forEach(function (j) {
+                (j.lines || []).forEach(function (l) {
+                    var d = Number(l.debit) || 0, k = Number(l.kredit) || 0;
+                    totalD += d; totalK += k;
+                    if (!map[l.kode]) map[l.kode] = { debit: 0, kredit: 0 };
+                    map[l.kode].debit += d; map[l.kode].kredit += k;
+                });
+            });
+            var sums = { Aset: 0, Kewajiban: 0, Ekuitas: 0, Pendapatan: 0, Beban: 0 };
+            appState.coa.forEach(function (a) {
+                var m = map[a.kode] || { debit: 0, kredit: 0 };
+                var val = (a.normal === 'Debit') ? (m.debit - m.kredit) : (m.kredit - m.debit);
+                sums[a.kategori] = (sums[a.kategori] || 0) + val;
+            });
+            var laba = sums.Pendapatan - sums.Beban;
+            return { map: map, totalD: totalD, totalK: totalK, sums: sums, laba: laba };
+        }
+
+        function refreshAll() {
+            syncIdentitasUI();
+            applyRBAC();
+            renderNotes();
+            var b = computeBalances();
+
+            document.getElementById('kpi-aset').textContent = fmtRp(b.sums.Aset);
+            document.getElementById('kpi-kewajiban').textContent = fmtRp(b.sums.Kewajiban);
+            document.getElementById('kpi-ekuitas').textContent = fmtRp(b.sums.Ekuitas);
+            document.getElementById('kpi-pendapatan').textContent = fmtRp(b.sums.Pendapatan);
+            document.getElementById('kpi-beban').textContent = fmtRp(b.sums.Beban);
+            document.getElementById('kpi-laba').textContent = fmtRp(b.laba);
+
+            var balOk = Math.abs(b.totalD - b.totalK) < 0.01;
+            var badge = document.getElementById('global-balance-badge');
+            badge.textContent = balOk ? 'Seimbang' : 'Selisih';
+            badge.className = balOk
+                ? 'hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200'
+                : 'hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+
+            renderEIS(b);
+            renderCharts(b);
+            renderJurnalTable();
+            renderAsetTable();
+            renderPermodalan();
+            renderBukuBesarOptions();
+            renderBukuBesar();
+            renderNeracaSaldo(b);
+            renderLaporan(b);
+            renderLPJ();
+            renderCOA();
+        }
+
+        function renderEIS(b) {
+            var hasTx = appState.jurnal.length > 0;
+            var scoreEl = document.getElementById('eis-score');
+            var badgeEl = document.getElementById('eis-badge');
+            if (!hasTx) {
+                scoreEl.textContent = '0 / 100';
+                badgeEl.textContent = 'BELUM DINILAI';
+                badgeEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600';
+            } else {
+                var s = 40;
+                if (Math.abs(b.totalD - b.totalK) < 0.01) s += 20;
+                if (b.sums.Aset > 0) s += 20;
+                if (b.laba >= 0) s += 20;
+                scoreEl.textContent = s + ' / 100';
+                badgeEl.textContent = s >= 75 ? 'SEHAT' : 'PERLU PERHATIAN';
+                badgeEl.className = s >= 75
+                    ? 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700'
+                    : 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+            }
+            var items = [
+                ['Keseimbangan Jurnal', Math.abs(b.totalD - b.totalK) < 0.01 ? 'OK' : 'Cek'],
+                ['Likuiditas Kas', fmtRp(b.sums.Aset)],
+                ['Solvabilitas', fmtRp(b.sums.Ekuitas)],
+                ['Profitabilitas', fmtRp(b.laba)]
+            ];
+            document.getElementById('eis-indicators').innerHTML = items.map(function (it) {
+                return '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><p class="text-[11px] text-slate-500">' + it[0] + '</p><p class="text-sm font-bold text-slate-900 mt-0.5">' + it[1] + '</p></div>';
+            }).join('');
+        }
+
+        function renderCharts(b) {
+            if (!window.Chart) return;
+            var c1 = document.getElementById('chart-pnl');
+            var c2 = document.getElementById('chart-balance');
+            if (chartPnL) chartPnL.destroy();
+            if (chartBalance) chartBalance.destroy();
+            chartPnL = new Chart(c1, {
+                type: 'bar',
+                data: { labels: ['Pendapatan', 'Beban'], datasets: [{ data: [b.sums.Pendapatan, b.sums.Beban], backgroundColor: ['#059669', '#d97706'], borderRadius: 8 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+            chartBalance = new Chart(c2, {
+                type: 'doughnut',
+                data: { labels: ['Aset', 'Kewajiban', 'Ekuitas'], datasets: [{ data: [Math.max(0, b.sums.Aset), Math.max(0, b.sums.Kewajiban), Math.max(0, b.sums.Ekuitas)], backgroundColor: ['#0f766e', '#e11d48', '#2563eb'] }] },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        function syncIdentitasUI() {
+            var id = appState.identitas;
+            document.getElementById('sidebar-bumdes-name').textContent = id.bumdes;
+            document.getElementById('sidebar-desa-name').textContent = 'Ds. ' + id.desa;
+            document.getElementById('sidebar-tahun').textContent = id.tahun;
+            document.getElementById('dash-bumdes-name').textContent = id.bumdes;
+            document.getElementById('dash-bumdes-location').textContent = 'Desa ' + id.desa + ', Kec. ' + id.kecamatan + ', ' + id.pemda;
+            document.getElementById('dash-bumdes-address').innerHTML = '<i class="fa-solid fa-location-dot mr-1 text-emerald-600"></i>' + id.alamat;
+            document.getElementById('dash-status-bh').textContent = id.statusBadanHukum + (id.nomorAhu ? ' (' + id.nomorAhu + ')' : '');
+            document.getElementById('dash-ahu-detail').textContent = id.statusBadanHukum + (id.nomorAhu ? ' • ' + id.nomorAhu : '');
+            document.getElementById('dash-unit').textContent = id.unit;
+            document.getElementById('dash-penasihat').textContent = id.penasihat;
+            document.getElementById('dash-pengawas').textContent = id.pengawas;
+            document.getElementById('dash-direktur').textContent = id.direktur;
+            document.getElementById('dash-sekretaris').textContent = id.sekretaris || 'Deni Eka Purnama';
+            document.getElementById('dash-bendahara').textContent = id.akuntan;
+            document.getElementById('dash-tpp').textContent = id.tpp || 'Pendamping Lokal Desa';
+            document.getElementById('kop-pemda').textContent = id.pemda;
+            document.getElementById('kop-bumdes').textContent = id.bumdes;
+            document.getElementById('kop-alamat').textContent = id.alamat + ', Desa ' + id.desa + ', Kec. ' + id.kecamatan;
+            document.getElementById('ttd-direktur').textContent = id.direktur;
+            document.getElementById('ttd-akuntan').textContent = id.akuntan;
+
+            var setVal = function (eid, val) { var el = document.getElementById(eid); if (el) el.value = val || ''; };
+            setVal('id-bumdes', id.bumdes); setVal('id-desa', id.desa); setVal('id-kecamatan', id.kecamatan);
+            setVal('id-alamat', id.alamat); setVal('id-unit', id.unit); setVal('id-tahun', id.tahun);
+            setVal('id-status-bh', id.statusBadanHukum); setVal('id-ahu', id.nomorAhu);
+            setVal('id-penasihat', id.penasihat); setVal('id-pengawas', id.pengawas);
+            setVal('id-direktur', id.direktur); setVal('id-sekretaris', id.sekretaris);
+            setVal('id-akuntan', id.akuntan); setVal('id-tpp', id.tpp);
+        }
+
+        function saveIdentitas(e) {
+            e.preventDefault();
+            if (!canWrite()) return showToast('Hanya Bendahara saat periode terbuka.', 'error');
+            var id = appState.identitas;
+            id.bumdes = document.getElementById('id-bumdes').value.trim();
+            id.desa = document.getElementById('id-desa').value.trim();
+            id.kecamatan = document.getElementById('id-kecamatan').value.trim();
+            id.alamat = document.getElementById('id-alamat').value.trim();
+            id.unit = document.getElementById('id-unit').value.trim();
+            id.tahun = document.getElementById('id-tahun').value.trim();
+            id.statusBadanHukum = document.getElementById('id-status-bh').value.trim();
+            id.nomorAhu = document.getElementById('id-ahu').value.trim();
+            id.penasihat = document.getElementById('id-penasihat').value.trim();
+            id.pengawas = document.getElementById('id-pengawas').value.trim();
+            id.direktur = document.getElementById('id-direktur').value.trim();
+            id.sekretaris = document.getElementById('id-sekretaris').value.trim() || 'Deni Eka Purnama';
+            id.akuntan = document.getElementById('id-akuntan').value.trim();
+            id.tpp = document.getElementById('id-tpp').value.trim() || 'Pendamping Lokal Desa';
+            saveState(); syncIdentitasUI();
+            showToast('Identitas BUMDesa tersimpan.');
+        }
+
+        function addRoleNote(e, bucket) {
+            e.preventDefault();
+            if (bucket === 'review' && !canReviewNote()) return showToast('Hanya Penasihat/Pengawas.', 'error');
+            if (bucket === 'tpp' && !canTppNote()) return showToast('Hanya TPP.', 'error');
+            var inp = document.getElementById(bucket === 'review' ? 'review-note-input' : 'tpp-note-input');
+            var txt = (inp.value || '').trim();
+            if (!txt) return;
+            appState.notes[bucket].unshift({ role: getRole(), text: txt, time: new Date().toLocaleString('id-ID') });
+            inp.value = '';
+            saveState(); renderNotes();
+            showToast('Catatan tersimpan.');
+        }
+
+        function renderNotes() {
+            var render = function (arr, empty) {
+                if (!arr || !arr.length) return '<p class="text-slate-400 italic">' + empty + '</p>';
+                return arr.map(function (n) {
+                    return '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="flex justify-between text-[10px] text-slate-500"><span class="font-bold text-slate-700">' + n.role + '</span><span>' + n.time + '</span></div><p class="text-slate-800 mt-0.5">' + n.text + '</p></div>';
+                }).join('');
+            };
+            document.getElementById('review-notes-list').innerHTML = render(appState.notes.review, 'Belum ada catatan review.');
+            document.getElementById('tpp-notes-list').innerHTML = render(appState.notes.tpp, 'Belum ada catatan fasilitasi.');
+        }
+
+        function resetJurnalForm() {
+            document.getElementById('jurnal-edit-id').value = '';
+            document.getElementById('jurnal-tanggal').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('jurnal-bukti').value = '';
+            document.getElementById('jurnal-uraian').value = '';
+            document.getElementById('jurnal-lines').innerHTML = '';
+            addJurnalLine(); addJurnalLine();
+            calcJurnalBalance();
+        }
+
+        function addJurnalLine(kode, debit, kredit) {
+            var opts = appState.coa.map(function (a) {
+                return '<option value="' + a.kode + '"' + (a.kode === kode ? ' selected' : '') + '>' + a.kode + ' - ' + a.nama + '</option>';
+            }).join('');
+            var row = document.createElement('div');
+            row.className = 'jurnal-line grid grid-cols-1 sm:grid-cols-12 gap-2 items-center';
+            row.innerHTML =
+                '<select class="line-kode sm:col-span-6 px-3 py-2 rounded-xl border border-slate-300 text-xs">' + opts + '</select>' +
+                '<input type="number" min="0" step="1" value="' + (debit || 0) + '" oninput="calcJurnalBalance()" class="line-debit sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs text-right">' +
+                '<input type="number" min="0" step="1" value="' + (kredit || 0) + '" oninput="calcJurnalBalance()" class="line-kredit sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs text-right">' +
+                '<button type="button" onclick="this.parentNode.remove();calcJurnalBalance();" class="sm:col-span-2 px-2 py-2 rounded-xl border border-rose-200 text-rose-600 text-xs font-semibold">Hapus</button>';
+            document.getElementById('jurnal-lines').appendChild(row);
+        }
+
+        function calcJurnalBalance() {
+            var d = 0, k = 0;
+            document.querySelectorAll('.jurnal-line').forEach(function (row) {
+                d += Number(row.querySelector('.line-debit').value) || 0;
+                k += Number(row.querySelector('.line-kredit').value) || 0;
+            });
+            document.getElementById('jurnal-total-debit').textContent = fmtRp(d);
+            document.getElementById('jurnal-total-kredit').textContent = fmtRp(k);
+            var ok = d > 0 && Math.abs(d - k) < 0.01;
+            var st = document.getElementById('jurnal-balance-status');
+            st.textContent = ok ? 'Seimbang' : 'Belum Seimbang';
+            st.className = ok ? 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700' : 'px-2.5 py-1 rounded-full bg-slate-100 text-slate-600';
+            document.getElementById('btn-simpan-jurnal').disabled = !ok;
+        }
+
+        function submitJurnal(e) {
+            e.preventDefault();
+            if (!canWrite()) return showToast('Hanya Bendahara saat periode terbuka.', 'error');
+            var lines = [];
+            var d = 0, k = 0;
+            document.querySelectorAll('.jurnal-line').forEach(function (row) {
+                var kode = row.querySelector('.line-kode').value;
+                var ld = Number(row.querySelector('.line-debit').value) || 0;
+                var lk = Number(row.querySelector('.line-kredit').value) || 0;
+                if (ld > 0 || lk > 0) { lines.push({ kode: kode, debit: ld, kredit: lk }); d += ld; k += lk; }
+            });
+            if (!lines.length || Math.abs(d - k) > 0.01) return showToast('Jurnal harus seimbang.', 'error');
+            var entry = {
+                id: 'JRN-' + Date.now(),
+                tanggal: document.getElementById('jurnal-tanggal').value,
+                bukti: document.getElementById('jurnal-bukti').value.trim(),
+                uraian: document.getElementById('jurnal-uraian').value.trim(),
+                lines: lines
+            };
+            appState.jurnal.unshift(entry);
+            saveState(); resetJurnalForm(); refreshAll();
+            showToast('Jurnal tersimpan.');
+        }
+
+        function deleteJurnal(id) {
+            if (!canWrite()) return showToast('Hanya Bendahara saat periode terbuka.', 'error');
+            appState.jurnal = appState.jurnal.filter(function (j) { return j.id !== id; });
+            saveState(); refreshAll();
+            showToast('Jurnal dihapus.');
+        }
+
+        function renderJurnalTable() {
+            var tb = document.getElementById('jurnal-table-body');
+            if (!appState.jurnal.length) {
+                tb.innerHTML = '<tr><td colspan="7" class="px-3 py-6 text-center text-slate-400">Belum ada transaksi jurnal (saldo awal 0).</td></tr>';
+                return;
+            }
+            tb.innerHTML = appState.jurnal.map(function (j) {
+                var d = 0, k = 0;
+                var akun = (j.lines || []).map(function (l) { d += l.debit; k += l.kredit; return l.kode; }).join(', ');
+                return '<tr><td class="px-3 py-2">' + j.tanggal + '</td><td class="px-3 py-2">' + (j.bukti || '-') + '</td><td class="px-3 py-2 font-medium">' + j.uraian + '</td><td class="px-3 py-2 text-slate-500">' + akun + '</td><td class="px-3 py-2 text-right">' + fmtRp(d) + '</td><td class="px-3 py-2 text-right">' + fmtRp(k) + '</td><td class="px-3 py-2 text-center no-print"><button type="button" onclick="deleteJurnal(\'' + j.id + '\')" class="rbac-write text-rose-600 font-semibold">Hapus</button></td></tr>';
+            }).join('');
+        }
+
+        function toggleUmurAset() {
+            var kat = document.getElementById('aset-kategori').value;
+            var u = document.getElementById('aset-umur');
+            if (kat === 'Tanah') { u.value = 0; u.disabled = true; }
+            else { u.disabled = false; if (Number(u.value) === 0) u.value = 4; }
+        }
+
+        function resetAsetForm() {
+            document.getElementById('aset-edit-id').value = '';
+            document.getElementById('aset-nama').value = '';
+            document.getElementById('aset-kategori').value = 'Peralatan & Mesin';
+            document.getElementById('aset-harga').value = '';
+            document.getElementById('aset-umur').value = 4;
+            toggleUmurAset();
+        }
+
+        function resetModalForm() {
+            var editEl = document.getElementById('modal-edit-id');
+            if (!editEl) return;
+            editEl.value = '';
+            document.getElementById('modal-tahun').value = Number(appState.identitas.tahun) || new Date().getFullYear();
+            document.getElementById('modal-jenis').value = 'Penyertaan Modal Desa';
+            document.getElementById('modal-sumber').value = '';
+            document.getElementById('modal-ref').value = '';
+            document.getElementById('modal-awal').value = '0';
+            document.getElementById('modal-tambah').value = '0';
+            document.getElementById('modal-kurang').value = '0';
+            document.getElementById('modal-post-jurnal').checked = false;
+        }
+
+        function computeCapitalYoY() {
+            var byYear = {};
+            (appState.permodalan || []).forEach(function (m) {
+                var y = Number(m.tahun) || 0;
+                if (!byYear[y]) byYear[y] = { tahun: y, awal: 0, tambah: 0, kurang: 0, akhir: 0 };
+                var awal = Number(m.awal) || 0;
+                var tambah = Number(m.tambah) || 0;
+                var kurang = Number(m.kurang) || 0;
+                byYear[y].awal += awal;
+                byYear[y].tambah += tambah;
+                byYear[y].kurang += kurang;
+                byYear[y].akhir += (awal + tambah - kurang);
+            });
+            var years = Object.keys(byYear).map(Number).sort(function (a, b) { return a - b; });
+            var prevAkhir = null;
+            return years.map(function (y) {
+                var row = byYear[y];
+                var delta = (prevAkhir === null) ? 0 : (row.akhir - prevAkhir);
+                var pct = (prevAkhir && prevAkhir !== 0) ? ((delta / Math.abs(prevAkhir)) * 100) : null;
+                prevAkhir = row.akhir;
+                return { tahun: y, awal: row.awal, tambah: row.tambah, kurang: row.kurang, akhir: row.akhir, delta: delta, pct: pct };
+            });
+        }
+
+        function submitModal(e) {
+            e.preventDefault();
+            if (!canWrite()) return showToast('Hanya Bendahara saat periode terbuka.', 'error');
+            var editId = document.getElementById('modal-edit-id').value;
+            var tahun = Number(document.getElementById('modal-tahun').value) || new Date().getFullYear();
+            var jenis = document.getElementById('modal-jenis').value;
+            var sumber = document.getElementById('modal-sumber').value.trim();
+            var ref = document.getElementById('modal-ref').value.trim();
+            var awal = Math.max(0, Number(document.getElementById('modal-awal').value) || 0);
+            var tambah = Math.max(0, Number(document.getElementById('modal-tambah').value) || 0);
+            var kurang = Math.max(0, Number(document.getElementById('modal-kurang').value) || 0);
+            var postJurnal = document.getElementById('modal-post-jurnal').checked;
+
+            if (editId) {
+                appState.permodalan = appState.permodalan.map(function (m) {
+                    if (m.id !== editId) return m;
+                    return Object.assign({}, m, { tahun: tahun, jenis: jenis, sumber: sumber, ref: ref, awal: awal, tambah: tambah, kurang: kurang });
+                });
+                showToast('Entri permodalan diperbarui.');
+            } else {
+                var entry = {
+                    id: 'MDL-' + Date.now(),
+                    tahun: tahun, jenis: jenis, sumber: sumber, ref: ref,
+                    awal: awal, tambah: tambah, kurang: kurang,
+                    verified: false, verifiedBy: ''
+                };
+                appState.permodalan.unshift(entry);
+                if (postJurnal && tambah > 0) {
+                    appState.jurnal.unshift({
+                        id: 'JRN-MDL-' + Date.now(),
+                        tanggal: tahun + '-01-15',
+                        bukti: ref || 'MDL-' + tahun,
+                        uraian: jenis + ' (' + sumber + ')',
+                        lines: [
+                            { kode: '1.1.01.01', debit: tambah, kredit: 0 },
+                            { kode: '3.1.01.01', debit: 0, kredit: tambah }
+                        ]
+                    });
+                }
+                showToast('Entri permodalan tersimpan.');
+            }
+            saveState(); resetModalForm(); refreshAll();
+        }
+
+        function editModal(id) {
+            if (!canWrite()) return showToast('Hanya Bendahara saat periode terbuka.', 'error');
+            var m = (appState.permodalan || []).find(function (x) { return x.id === id; });
+            if (!m) return;
+            document.getElementById('modal-edit-id').value = m.id;
+            document.getElementById('modal-tahun').value = m.tahun;
+            document.getElementById('modal-jenis').value = m.jenis;
+            document.getElementById('modal-sumber').value = m.sumber || '';
+            document.getElementById('modal-ref').value = m.ref || '';
+            document.getElementById('modal-awal').value = m.awal || 0;
+            document.getElementById('modal-tambah').value = m.tambah || 0;
+            document.getElementById('modal-kurang').value = m.kurang || 0;
+            document.getElementById('modal-post-jurnal').checked = false;
+            navigate('permodalan');
+        }
+
+        function deleteModal(id) {
+            if (!canWrite()) return showToast('Hanya Bendahara saat periode terbuka.', 'error');
+            appState.permodalan = (appState.permodalan || []).filter(function (m) { return m.id !== id; });
+            saveState(); refreshAll();
+            showToast('Entri permodalan dihapus.');
+        }
+
+        function toggleVerifyModal(id) {
+            if (!canVerifyCapital()) return showToast('Hanya Direktur yang dapat memverifikasi permodalan.', 'error');
+            appState.permodalan = (appState.permodalan || []).map(function (m) {
+                if (m.id !== id) return m;
+                var next = !m.verified;
+                return Object.assign({}, m, { verified: next, verifiedBy: next ? appState.identitas.direktur : '' });
+            });
+            saveState(); refreshAll();
+            showToast('Status verifikasi permodalan diperbarui.');
+        }
+
+        function renderPermodalan() {
+            var list = appState.permodalan || [];
+            var totTambah = 0, totKurang = 0, totAkhir = 0;
+            list.forEach(function (m) {
+                var a = Number(m.awal) || 0, t = Number(m.tambah) || 0, k = Number(m.kurang) || 0;
+                totTambah += t; totKurang += k; totAkhir += (a + t - k);
+            });
+            var kAkhir = document.getElementById('modal-kpi-akhir');
+            if (kAkhir) {
+                kAkhir.textContent = fmtRp(totAkhir);
+                document.getElementById('modal-kpi-tambah').textContent = fmtRp(totTambah);
+                document.getElementById('modal-kpi-kurang').textContent = fmtRp(totKurang);
+            }
+
+            var yoy = computeCapitalYoY();
+            var yoyBody = document.getElementById('modal-yoy-body');
+            if (yoyBody) {
+                if (!yoy.length) {
+                    yoyBody.innerHTML = '<tr><td colspan="7" class="px-3 py-5 text-center text-slate-400">Belum ada riwayat permodalan tahunan (Rp 0).</td></tr>';
+                } else {
+                    yoyBody.innerHTML = yoy.map(function (r) {
+                        var pctTxt = (r.pct === null) ? '-' : ((r.pct >= 0 ? '+' : '') + r.pct.toFixed(1) + '%');
+                        return '<tr><td class="px-3 py-2 font-bold">' + r.tahun + '</td><td class="px-3 py-2 text-right">' + fmtRp(r.awal) + '</td><td class="px-3 py-2 text-right">' + fmtRp(r.tambah) + '</td><td class="px-3 py-2 text-right">' + fmtRp(r.kurang) + '</td><td class="px-3 py-2 text-right font-bold text-emerald-700">' + fmtRp(r.akhir) + '</td><td class="px-3 py-2 text-right">' + fmtRp(r.delta) + '</td><td class="px-3 py-2 text-right">' + pctTxt + '</td></tr>';
+                    }).join('');
+                }
+            }
+
+            var tb = document.getElementById('modal-table-body');
+            if (tb) {
+                if (!list.length) {
+                    tb.innerHTML = '<tr><td colspan="9" class="px-3 py-5 text-center text-slate-400">Belum ada entri permodalan.</td></tr>';
+                } else {
+                    tb.innerHTML = list.map(function (m) {
+                        var akhir = (Number(m.awal) || 0) + (Number(m.tambah) || 0) - (Number(m.kurang) || 0);
+                        var badge = m.verified
+                            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Terverifikasi</span>'
+                            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">Draft</span>';
+                        var actions = [];
+                        if (canWrite()) {
+                            actions.push('<button type="button" onclick="editModal(\'' + m.id + '\')" class="text-sky-700 font-semibold mr-2">Edit</button>');
+                            actions.push('<button type="button" onclick="deleteModal(\'' + m.id + '\')" class="text-rose-600 font-semibold mr-2">Hapus</button>');
+                        }
+                        if (canVerifyCapital()) {
+                            actions.push('<button type="button" onclick="toggleVerifyModal(\'' + m.id + '\')" class="text-emerald-700 font-semibold">' + (m.verified ? 'Buka' : 'Verifikasi') + '</button>');
+                        }
+                        return '<tr><td class="px-3 py-2 font-bold">' + m.tahun + '</td><td class="px-3 py-2">' + m.jenis + '</td><td class="px-3 py-2">' + (m.sumber || '-') + (m.ref ? ' <span class="text-slate-400">(' + m.ref + ')</span>' : '') + '</td><td class="px-3 py-2 text-right">' + fmtRp(m.awal) + '</td><td class="px-3 py-2 text-right">' + fmtRp(m.tambah) + '</td><td class="px-3 py-2 text-right">' + fmtRp(m.kurang) + '</td><td class="px-3 py-2 text-right font-bold">' + fmtRp(akhir) + '</td><td class="px-3 py-2 text-center">' + badge + '</td><td class="px-3 py-2 text-center no-print">' + (actions.join('') || '<span class="text-slate-400">Read-only</span>') + '</td></tr>';
+                    }).join('');
+                }
+            }
+
+            if (window.Chart && document.getElementById('chart-modal-yoy')) {
+                if (chartModalYoY) chartModalYoY.destroy();
+                chartModalYoY = new Chart(document.getElementById('chart-modal-yoy'), {
+                    type: 'bar',
+                    data: {
+                        labels: yoy.length ? yoy.map(function (r) { return String(r.tahun); }) : [String(appState.identitas.tahun || '2025')],
+                        datasets: [
+                            { label: 'Modal Awal', data: yoy.length ? yoy.map(function (r) { return r.awal; }) : [0], backgroundColor: '#94a3b8', borderRadius: 6 },
+                            { label: 'Modal Akhir', data: yoy.length ? yoy.map(function (r) { return r.akhir; }) : [0], backgroundColor: '#059669', borderRadius: 6 }
+                        ]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            }
+        }
+
+        function getLPJMonthMultiplier(periode) {
+            if (periode === 'S1') return 6;
+            if (periode === 'S2') return 6;
+            return 12;
+        }
+
+        function isDateInLPJPeriod(dateStr, periode, yearNum) {
+            if (!dateStr || typeof dateStr !== 'string') return false;
+            var parts = dateStr.split('-');
+            if (parts.length < 2) return false;
+            var y = Number(parts[0]);
+            var m = Number(parts[1]);
+            if (y !== yearNum) return false;
+            if (periode === 'S1') return m >= 1 && m <= 6;
+            if (periode === 'S2') return m >= 7 && m <= 12;
+            return m >= 1 && m <= 12;
+        }
+
+        function computeBalancesForPeriod(periode, yearNum) {
+            var map = {};
+            appState.coa.forEach(function (a) { map[a.kode] = { debit: 0, kredit: 0 }; });
+            var totalD = 0, totalK = 0, count = 0;
+            appState.jurnal.forEach(function (j) {
+                if (!isDateInLPJPeriod(j.tanggal, periode, yearNum)) return;
+                count += 1;
+                (j.lines || []).forEach(function (l) {
+                    var d = Number(l.debit) || 0, k = Number(l.kredit) || 0;
+                    totalD += d; totalK += k;
+                    if (!map[l.kode]) map[l.kode] = { debit: 0, kredit: 0 };
+                    map[l.kode].debit += d; map[l.kode].kredit += k;
+                });
+            });
+            var sums = { Aset: 0, Kewajiban: 0, Ekuitas: 0, Pendapatan: 0, Beban: 0 };
+            appState.coa.forEach(function (a) {
+                var m = map[a.kode] || { debit: 0, kredit: 0 };
+                var val = (a.normal === 'Debit') ? (m.debit - m.kredit) : (m.kredit - m.debit);
+                sums[a.kategori] = (sums[a.kategori] || 0) + val;
+            });
+            return { map: map, totalD: totalD, totalK: totalK, sums: sums, laba: sums.Pendapatan - sums.Beban, count: count };
+        }
+
+        function renderLPJ() {
+            var periodeEl = document.getElementById('lpj-periode');
+            var tahunEl = document.getElementById('lpj-tahun');
+            if (!periodeEl || !tahunEl) return;
+
+            var periode = periodeEl.value || 'TAHUNAN';
+            var defaultYear = Number(appState.identitas.tahun) || new Date().getFullYear();
+            if (!tahunEl.value) tahunEl.value = String(defaultYear);
+            var yearNum = Number(tahunEl.value) || defaultYear;
+
+            var labels = {
+                S1: 'Periode Semester I (Januari – Juni ' + yearNum + ')',
+                S2: 'Periode Semester II (Juli – Desember ' + yearNum + ')',
+                TAHUNAN: 'Periode Tahunan (Januari – Desember ' + yearNum + ')'
+            };
+            var shortLabels = { S1: 'Semester I', S2: 'Semester II', TAHUNAN: 'Tahunan' };
+            document.getElementById('lpj-periode-label').textContent = labels[periode] || labels.TAHUNAN;
+            document.getElementById('lpj-kop-pemda').textContent = appState.identitas.pemda;
+            document.getElementById('lpj-kop-bumdes').textContent = appState.identitas.bumdes;
+            document.getElementById('lpj-kop-alamat').textContent = appState.identitas.alamat + ', Desa ' + appState.identitas.desa + ', Kec. ' + appState.identitas.kecamatan;
+            document.getElementById('lpj-intro-bumdes').textContent = appState.identitas.bumdes;
+            document.getElementById('lpj-intro-desa').textContent = appState.identitas.desa;
+            document.getElementById('lpj-intro-kec').textContent = appState.identitas.kecamatan;
+            document.getElementById('lpj-intro-periode').textContent = shortLabels[periode] || 'Tahunan';
+
+            var b = computeBalancesForPeriod(periode, yearNum);
+            var balOk = Math.abs(b.totalD - b.totalK) < 0.01;
+            var score = 0, status = 'BELUM DINILAI';
+            if (b.count > 0) {
+                score = 40 + (balOk ? 20 : 0) + (b.sums.Aset > 0 ? 20 : 0) + (b.laba >= 0 ? 20 : 0);
+                status = score >= 75 ? 'SEHAT' : 'PERLU PERHATIAN';
+            }
+            document.getElementById('lpj-eis-score').textContent = score + ' / 100';
+            document.getElementById('lpj-eis-status').textContent = status;
+            document.getElementById('lpj-jurnal-count').textContent = b.count + ' Transaksi';
+            document.getElementById('lpj-balance-note').textContent = balOk ? 'Seimbang' : 'Selisih';
+            document.getElementById('lpj-kpi-laba').textContent = fmtRp(b.laba);
+
+            var kas = b.map['1.1.01.01'] || { debit: 0, kredit: 0 };
+            var kasSaldo = kas.debit - kas.kredit;
+            document.getElementById('lpj-kpi-kas').textContent = fmtRp(kasSaldo);
+
+            // II. Unit Usaha & Konsolidasi
+            var unitBody = document.getElementById('lpj-unit-body');
+            unitBody.innerHTML =
+                '<tr><td class="px-3 py-2 font-medium">' + (appState.identitas.unit || 'Unit Usaha Utama') + '</td><td class="px-3 py-2">Konsolidasi BUMDesa</td><td class="px-3 py-2 text-right">' + fmtRp(b.sums.Pendapatan) + '</td><td class="px-3 py-2 text-right">' + fmtRp(b.sums.Beban) + '</td><td class="px-3 py-2 text-right font-semibold">' + fmtRp(b.laba) + '</td></tr>' +
+                '<tr class="bg-slate-50 font-extrabold"><td class="px-3 py-2" colspan="2">Total Konsolidasi</td><td class="px-3 py-2 text-right">' + fmtRp(b.sums.Pendapatan) + '</td><td class="px-3 py-2 text-right">' + fmtRp(b.sums.Beban) + '</td><td class="px-3 py-2 text-right text-emerald-800">' + fmtRp(b.laba) + '</td></tr>';
+
+            document.getElementById('lpj-lr-pendapatan').textContent = fmtRp(b.sums.Pendapatan);
+            document.getElementById('lpj-lr-beban').textContent = fmtRp(b.sums.Beban);
+            document.getElementById('lpj-lr-laba').textContent = fmtRp(b.laba);
+
+            document.getElementById('lpj-nr-aset').textContent = fmtRp(b.sums.Aset);
+            document.getElementById('lpj-nr-kewajiban').textContent = fmtRp(b.sums.Kewajiban);
+            document.getElementById('lpj-nr-ekuitas').textContent = fmtRp(b.sums.Ekuitas);
+
+            document.getElementById('lpj-ak-masuk').textContent = fmtRp(kas.debit);
+            document.getElementById('lpj-ak-keluar').textContent = fmtRp(kas.kredit);
+            document.getElementById('lpj-ak-saldo').textContent = fmtRp(kasSaldo);
+
+            // V. Riwayat Permodalan Tahunan + Aset
+            var yoyRows = computeCapitalYoY();
+            var modalYoyBody = document.getElementById('lpj-modal-yoy-body');
+            if (!yoyRows.length) {
+                modalYoyBody.innerHTML = '<tr><td colspan="6" class="px-3 py-3 text-center text-slate-400">Belum ada riwayat permodalan tahunan (Rp 0).</td></tr>';
+            } else {
+                modalYoyBody.innerHTML = yoyRows.map(function (r) {
+                    return '<tr><td class="px-3 py-2 font-bold">' + r.tahun + '</td><td class="px-3 py-2 text-right">' + fmtRp(r.awal) + '</td><td class="px-3 py-2 text-right">' + fmtRp(r.tambah) + '</td><td class="px-3 py-2 text-right">' + fmtRp(r.kurang) + '</td><td class="px-3 py-2 text-right font-bold">' + fmtRp(r.akhir) + '</td><td class="px-3 py-2 text-right">' + fmtRp(r.delta) + '</td></tr>';
+                }).join('');
+            }
+
+            var mult = getLPJMonthMultiplier(periode);
+            var asetBody = document.getElementById('lpj-aset-body');
+            if (!appState.aset.length) {
+                asetBody.innerHTML = '<tr><td colspan="5" class="px-3 py-4 text-center text-slate-400">Belum ada aset terdaftar pada periode ini.</td></tr>';
+            } else {
+                asetBody.innerHTML = appState.aset.map(function (a) {
+                    var susutPeriode = (a.kategori === 'Tanah' || a.umur <= 0) ? 0 : ((a.harga / a.umur) / 12) * mult;
+                    var nilaiBuku = Math.max(0, (Number(a.harga) || 0) - susutPeriode);
+                    return '<tr><td class="px-3 py-2 font-medium">' + a.nama + '</td><td class="px-3 py-2">' + a.kategori + '</td><td class="px-3 py-2 text-right">' + fmtRp(a.harga) + '</td><td class="px-3 py-2 text-right">' + fmtRp(susutPeriode) + '</td><td class="px-3 py-2 text-right font-semibold">' + fmtRp(nilaiBuku) + '</td></tr>';
+                }).join('');
+            }
+
+            // VI. Rencana Pembagian Hasil Usaha (SHU)
+            var labaPos = Math.max(0, b.laba);
+            var shuDist = [
+                ['PADes (Pendapatan Asli Desa)', 40],
+                ['Cadangan / Laba Ditahan', 30],
+                ['Insentif Pengelola', 20],
+                ['Dana Sosial / Pemberdayaan', 10]
+            ];
+            document.getElementById('lpj-shu-body').innerHTML = shuDist.map(function (d) {
+                return '<tr><td class="px-3 py-2">' + d[0] + '</td><td class="px-3 py-2 text-right">' + d[1] + '%</td><td class="px-3 py-2 text-right font-semibold">' + fmtRp((labaPos * d[1]) / 100) + '</td></tr>';
+            }).join('') + '<tr class="bg-slate-50 font-extrabold"><td class="px-3 py-2">Total Laba Bersih</td><td class="px-3 py-2 text-right">100%</td><td class="px-3 py-2 text-right text-emerald-800">' + fmtRp(labaPos) + '</td></tr>';
+
+            var renderSimpleNotes = function (arr, emptyText) {
+                if (!arr || !arr.length) return '<p class="text-slate-400 italic">' + emptyText + '</p>';
+                return arr.map(function (n) {
+                    return '<p><strong class="text-slate-900">' + n.role + ':</strong> ' + n.text + ' <span class="text-[10px] text-slate-400">(' + n.time + ')</span></p>';
+                }).join('');
+            };
+            document.getElementById('lpj-review-notes').innerHTML = renderSimpleNotes(appState.notes.review, 'Belum ada catatan review Pengawas/Penasihat.');
+            document.getElementById('lpj-tpp-notes').innerHTML = renderSimpleNotes(appState.notes.tpp, 'Belum ada catatan fasilitasi TPP.');
+
+            document.getElementById('lpj-ttd-direktur').textContent = appState.identitas.direktur;
+            document.getElementById('lpj-ttd-sekretaris').textContent = appState.identitas.sekretaris || 'Deni Eka Purnama';
+            document.getElementById('lpj-ttd-bendahara').textContent = appState.identitas.akuntan;
+            document.getElementById('lpj-ttd-penasihat').textContent = appState.identitas.penasihat;
+            document.getElementById('lpj-ttd-pengawas').textContent = appState.identitas.pengawas;
+
+            var includeExtra = document.getElementById('lpj-include-signers').checked;
+            document.getElementById('lpj-ttd-extra').classList.toggle('hidden', !includeExtra);
+        }
+
+        function printLPJ(orientation) {
+            renderLPJ();
+            var styleId = 'lpj-orientation-style';
+            var existing = document.getElementById(styleId);
+            if (existing) existing.remove();
+            var style = document.createElement('style');
+            style.id = styleId;
+            style.textContent = '@media print { @page { size: A4 ' + (orientation === 'landscape' ? 'landscape' : 'portrait') + '; margin: 10mm; } #view-laporan { display: none !important; } #view-lpj { display: block !important; } }';
+            document.head.appendChild(style);
+            navigate('lpj');
+            window.print();
+        }
+
+        function addCoaAccount(e) {
+            e.preventDefault();
+            if (!canWrite()) return showToast('Hanya Bendahara saat periode terbuka.', 'error');
+            var kat = document.getElementById('coa-kategori').value;
+            appState.coa.push({
+                kode: document.getElementById('coa-kode').value.trim(),
+                nama: document.getElementById('coa-nama').value.trim(),
+                kategori: kat,
+                normal: (kat === 'Aset' || kat === 'Beban') ? 'Debit' : 'Kredit'
+            });
+            saveState(); refreshAll();
+            showToast('Akun ditambahkan.');
+        }
+
+        function renderCOA() {
+            document.getElementById('coa-table-body').innerHTML = appState.coa.map(function (a) {
+                return '<tr><td class="px-3 py-2 font-mono">' + a.kode + '</td><td class="px-3 py-2">' + a.nama + '</td><td class="px-3 py-2">' + a.kategori + '</td><td class="px-3 py-2">' + a.normal + '</td></tr>';
+            }).join('');
+        }
+
+        function togglePeriodeLock() {
+            if (!canClosePeriod()) return showToast('Hanya Direktur.', 'error');
+            appState.periodeLocked = !appState.periodeLocked;
+            saveState(); refreshAll();
+            showToast(appState.periodeLocked ? 'Periode dikunci.' : 'Periode dibuka.');
+        }
+
+        function resetToDefaultData() {
+            if (!canWrite()) return showToast('Hanya Bendahara saat periode terbuka.', 'error');
+            appState = createZeroState();
+            saveState(); resetJurnalForm(); resetAsetForm(); refreshAll();
+            showToast('Data direset ke 0.');
+        }
+
+        function exportJSON() {
+            var blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'bumdes-bumi-raharja-backup.json';
+            a.click();
+        }
+
+        function importJSON(ev) {
+            if (!canWrite()) return showToast('Hanya Bendahara saat periode terbuka.', 'error');
+            var f = ev.target.files && ev.target.files[0];
+            if (!f) return;
+            var r = new FileReader();
+            r.onload = function () {
+                try {
+                    var p = JSON.parse(r.result);
+                    appState = Object.assign(createZeroState(), p);
+                    saveState(); refreshAll();
+                    showToast('Data JSON berhasil diimpor.');
+                } catch (e) { showToast('File JSON tidak valid.', 'error'); }
+            };
+            r.readAsText(f);
+        }
+
+        function exportCSV() {
+            var lines = ['Tanggal,Bukti,Uraian,Kode Akun,Debit,Kredit'];
+            appState.jurnal.forEach(function (j) {
+                (j.lines || []).forEach(function (l) {
+                    lines.push([j.tanggal, j.bukti || '', '"' + (j.uraian || '').replace(/"/g, '""') + '"', l.kode, l.debit, l.kredit].join(','));
+                });
+            });
+            var blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'jurnal-bumdes-bumi-raharja.csv';
+            a.click();
+        }
+
+        function saveCloudConfig() {
+            try {
+                localStorage.setItem(CLOUD_KEY, JSON.stringify({
+                    url: document.getElementById('cloud-url').value.trim(),
+                    key: document.getElementById('cloud-key').value.trim(),
+                    doc: document.getElementById('cloud-doc').value.trim() || 'bumdes_bumi_raharja_2025'
+                }));
+                showToast('Konfigurasi Cloud disimpan.');
+            } catch (e) {}
+        }
+
+        function getCloudConfig() {
+            try { return JSON.parse(localStorage.getItem(CLOUD_KEY) || '{}'); } catch (e) { return {}; }
+        }
+
+        function pullFromCloud() {
+            var cfg = getCloudConfig();
+            if (!cfg.url || !cfg.key) return showToast('Lengkapi URL & API Key Supabase.', 'error');
+            fetch(cfg.url.replace(/\/+$/, '') + '/rest/v1/bumdes_state?id=eq.' + encodeURIComponent(cfg.doc) + '&select=payload', {
+                headers: { apikey: cfg.key, Authorization: 'Bearer ' + cfg.key }
+            }).then(function (res) { return res.json(); }).then(function (rows) {
+                if (Array.isArray(rows) && rows[0] && rows[0].payload) {
+                    appState = Object.assign(createZeroState(), rows[0].payload);
+                    saveState(); refreshAll();
+                    showToast('Data ditarik dari Cloud.');
+                } else showToast('Data Cloud tidak ditemukan.', 'error');
+            }).catch(function () { showToast('Gagal terhubung ke Cloud.', 'error'); });
+        }
+
+        function pushToCloud() {
+            var cfg = getCloudConfig();
+            if (!cfg.url || !cfg.key) return showToast('Lengkapi URL & API Key Supabase.', 'error');
+            fetch(cfg.url.replace(/\/+$/, '') + '/rest/v1/bumdes_state?on_conflict=id', {
+                method: 'POST',
+                headers: { apikey: cfg.key, Authorization: 'Bearer ' + cfg.key, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+                body: JSON.stringify([{ id: cfg.doc, payload: appState }])
+            }).then(function (res) {
+                if (res.ok) showToast('Data dikirim ke Cloud.');
+                else showToast('Gagal menyimpan ke Cloud.', 'error');
+            }).catch(function () { showToast('Error jaringan Cloud.', 'error'); });
+        }
+
+        window.onload = function () {
+            try {
+                var cfg = getCloudConfig();
+                if (cfg.url) document.getElementById('cloud-url').value = cfg.url;
+                if (cfg.key) document.getElementById('cloud-key').value = cfg.key;
+                if (cfg.doc) document.getElementById('cloud-doc').value = cfg.doc;
+                activeSession = loadSession();
+                selectLoginRole('Bendahara');
+                syncAuth();
+                resetJurnalForm();
+                resetAsetForm();
+                resetModalForm();
+                refreshAll();
+            } catch (err) {
+                showDiag(err && err.message ? err.message : String(err));
+            }
+        };
+    </script>
+</body>
+</html>
