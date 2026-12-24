@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Akuntansi &amp; LPJ BUMDesa — Kec. Bungursari</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #eef2ef;
+      --surface: #ffffff;
+      --surface-alt: #f6f9f7;
+      --text: #14201a;
+      --muted: #52635a;
+      --primary: #0f5132;
+      --primary-dark: #0a3a24;
+      --primary-ink: #ffffff;
+      --accent: #b45309;
+      --accent-bg: #fef3c7;
+      --border: #d3ddd7;
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --warn-bg: #fef9c3;
+      --warn-text: #854d0e;
+      --danger-bg: #fee2e2;
+      --danger-text: #991b1b;
+      --shadow: 0 6px 20px rgba(20, 32, 26, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      padding: 12px 18px;
+      box-shadow: 0 4px 16px rgba(10, 58, 36, 0.2);
+    }
+    .topbar-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand-row { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: rgba(255,255,255,0.16);
+      display: grid; place-items: center; font-weight: 800; font-size: 16px;
+      border: 1px solid rgba(255,255,255,0.28);
+    }
+    .brand-title { font-weight: 700; font-size: 16px; }
+    .brand-sub { font-size: 12px; opacity: 0.88; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, input, textarea, button {
+      font: inherit;
+      padding: 8px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+    .topbar select, .topbar button.ghost {
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      border-color: rgba(255,255,255,0.3);
+    }
+    .topbar select option { color: var(--text); background: #fff; }
+    button {
+      background: var(--primary);
+      color: var(--primary-ink);
+      border-color: var(--primary);
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 0.06s ease, opacity 0.15s ease;
+    }
+    button:hover { opacity: 0.94; }
+    button:active { transform: translateY(1px); }
+    button.secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
+    button.danger { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+    button.sm { padding: 5px 9px; font-size: 12px; border-radius: 7px; }
+    .badge {
+      padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: var(--ok-bg); color: var(--ok-text); white-space: nowrap;
+    }
+    .badge.offline { background: var(--warn-bg); color: var(--warn-text); }
+    .badge.warn { background: var(--danger-bg); color: var(--danger-text); }
+    .container { max-width: 1160px; margin: 20px auto; padding: 0 16px 64px; }
+    .login-wrap { max-width: 440px; margin: 44px auto; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 8px; margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    .tab-btn {
+      background: transparent; color: var(--muted); border: none;
+      padding: 9px 14px; border-radius: 10px; font-weight: 600; font-size: 13px;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px; margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; border-left: 5px solid var(--primary); box-shadow: var(--shadow);
+    }
+    .kpi.amber { border-left-color: var(--accent); }
+    .kpi.ok { border-left-color: #15803d; }
+    .kpi.bad { border-left-color: #b91c1c; }
+    .kpi-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 20px; font-weight: 800; margin-top: 4px; }
+    .kpi-note { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+    .field label { font-size: 12px; font-weight: 700; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { border: 1px solid var(--border); padding: 9px 10px; text-align: left; vertical-align: top; }
+    th { background: var(--surface-alt); font-weight: 700; color: var(--primary-dark); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .error { color: #b91c1c; font-size: 13px; margin-top: 8px; }
+    .status-banner {
+      padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .status-banner.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .status-banner.warn { background: var(--accent-bg); color: var(--accent); }
+    .lpj-section {
+      border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      margin-bottom: 14px; background: #fcfdfb;
+    }
+    .lpj-kop {
+      border-bottom: 3px double var(--primary-dark); padding-bottom: 12px; margin-bottom: 16px;
+      text-align: center;
+    }
+    .ttd-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+      margin-top: 26px; text-align: center; font-size: 13px;
+    }
+    .ttd-space { height: 56px; }
+    .disclaimer {
+      margin-top: 16px; padding: 10px 12px; border-radius: 10px;
+      background: var(--surface-alt); color: var(--muted); font-size: 12px;
+      border: 1px solid var(--border);
+    }
+    .hidden { display: none !important; }
+    @media print {
+      .topbar, .tabs, .no-print { display: none !important; }
+      body { background: #fff; }
+      .card, .lpj-section { box-shadow: none; border-color: #cbd5e1; }
+      .container { max-width: 100%; margin: 0; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-row">
+        <div class="brand-mark">BM</div>
+        <div>
+          <div class="brand-title" id="headerTitle">BUMDesa Kec. Bungursari</div>
+          <div class="brand-sub" id="headerMeta">Belum masuk</div>
+        </div>
+      </div>
+      <div class="controls">
+        <select id="workspaceSwitcher" class="hidden" aria-label="Pilih Desa Aktif"></select>
+        <span id="syncBadge" class="badge offline">Offline / Menunggu Login</span>
+        <button id="btnSyncNow" class="ghost sm hidden" type="button">Sync Cloud</button>
+        <button id="btnExportJson" class="ghost sm hidden" type="button">Backup JSON</button>
+        <button id="btnImportTrigger" class="ghost sm hidden" type="button">Import JSON</button>
+        <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+        <button id="btnPrint" class="ghost sm hidden" type="button">Cetak LPJ</button>
+        <button id="btnLogout" class="ghost sm hidden" type="button">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="loginView" class="card login-wrap">
+      <h2 style="margin:0 0 6px">Login Akun Desa / PLD</h2>
+      <p class="muted" style="margin-top:0">
+        Isolasi multi-desa aktif via Supabase RLS (<code>3214132001</code>–<code>3214132010</code>) &amp; akses lintas desa khusus PLD Bungursari.
+      </p>
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginEmail">Email Akun</label>
+          <input id="loginEmail" type="email" required autocomplete="username" placeholder="wanakerta@bumdes.com" />
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" required autocomplete="current-password" />
+        </div>
+        <button type="submit" style="width:100%">Masuk ke Workspace</button>
+        <div id="loginError" class="error"></div>
+      </form>
+      <div class="disclaimer">
+        Alat bantu pendampingan akuntansi &amp; pelaporan BUMDesa — bukan portal resmi Kemendesa.
+      </div>
+    </section>
+
+    <section id="appView" class="hidden">
+      <div id="balanceBanner" class="status-banner ok">Memuat status neraca...</div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Penyertaan Modal</div>
+          <div class="kpi-val" id="kpiModal">Rp 0</div>
+          <div class="kpi-note">Modal desa &amp; tambahan</div>
+        </div>
+        <div class="kpi ok">
+          <div class="kpi-label">Total Kas / Debit</div>
+          <div class="kpi-val" id="kpiDebit">Rp 0</div>
+          <div class="kpi-note" id="kpiJurnalCount">0 transaksi jurnal</div>
+        </div>
+        <div class="kpi amber">
+          <div class="kpi-label">Total Kredit</div>
+          <div class="kpi-val" id="kpiKredit">Rp 0</div>
+          <div class="kpi-note" id="kpiSelisih">Selisih: Rp 0</div>
+        </div>
+        <div class="kpi" id="kpiAsetCard">
+          <div class="kpi-label">Nilai Buku Aset</div>
+          <div class="kpi-val" id="kpiAset">Rp 0</div>
+          <div class="kpi-note" id="kpiAsetCount">0 unit aset tercatat</div>
+        </div>
+      </div>
+
+      <nav class="tabs no-print" aria-label="Navigasi Modul">
+        <button class="tab-btn active" data-tab="profil" type="button">1. Profil &amp; Pengurus</button>
+        <button class="tab-btn" data-tab="permodalan" type="button">2. Permodalan</button>
+        <button class="tab-btn" data-tab="jurnal" type="button">3. Jurnal Umum &amp; COA</button>
+        <button class="tab-btn" data-tab="laporan" type="button">4. Neraca &amp; Laba Rugi</button>
+        <button class="tab-btn" data-tab="aset" type="button">5. Daftar Aset</button>
+        <button class="tab-btn" data-tab="lpj" type="button">6. LPJ 7 Bagian</button>
+      </nav>
+
+      <!-- TAB 1: PROFIL -->
+      <div id="tab-profil" class="card tab-panel">
+        <h3 style="margin-top:0">Profil BUMDesa &amp; Penandatangan</h3>
+        <div class="grid-3">
+          <div class="field"><label>Kode Wilayah (BPS)</label><input id="profKode" type="text" readonly /></div>
+          <div class="field"><label>Nama BUMDesa</label><input id="profNama" type="text" /></div>
+          <div class="field"><label>Tahun Buku</label><input id="profTahun" type="number" value="2026" /></div>
+          <div class="field"><label>Direktur</label><input id="profDirektur" type="text" /></div>
+          <div class="field"><label>Sekretaris</label><input id="profSekretaris" type="text" /></div>
+          <div class="field"><label>Bendahara</label><input id="profBendahara" type="text" /></div>
+          <div class="field"><label>Penasihat (Kades)</label><input id="profPenasihat" type="text" /></div>
+          <div class="field"><label>Ketua Pengawas (BPD)</label><input id="profPengawas" type="text" /></div>
+          <div class="field"><label>Alamat / Kontak</label><input id="profAlamat" type="text" /></div>
+        </div>
+        <div class="field">
+          <label>Ringkasan Unit Usaha</label>
+          <textarea id="profUnitUsaha" rows="2" placeholder="Contoh: Perdagangan sembako, agen BRILink, pengelolaan air bersih"></textarea>
+        </div>
+        <button id="btnSaveProfil" type="button">Simpan Profil &amp; Sinkron</button>
+      </div>
+
+      <!-- TAB 2: PERMODALAN -->
+      <div id="tab-permodalan" class="card tab-panel hidden">
+        <h3 style="margin-top:0">Penyertaan Modal Desa &amp; Sumber Dana</h3>
+        <div class="grid-3">
+          <div class="field"><label>Sumber Modal</label><input id="modalSumber" type="text" placeholder="APBDes Dana Desa / Masyarakat" /></div>
+          <div class="field"><label>Nomor Perdes / Berita Acara</label><input id="modalDok" type="text" placeholder="Perdes No. ... / 2026" /></div>
+          <div class="field"><label>Nominal (Rp)</label><input id="modalNominal" type="number" value="0" /></div>
+        </div>
+        <button id="btnAddModal" type="button">Tambah Catatan Modal</button>
+        <table>
+          <thead>
+            <tr><th>Sumber</th><th>Dokumen</th><th class="num">Nominal (Rp)</th><th class="no-print">Aksi</th></tr>
+          </thead>
+          <tbody id="modalBody"></tbody>
+        </table>
+      </div>
+
+      <!-- TAB 3: JURNAL & COA -->
+      <div id="tab-jurnal" class="card tab-panel hidden">
+        <h3 style="margin-top:0">Input Jurnal Umum (Double-Entry)</h3>
+        <div class="grid-3">
+          <div class="field"><label>Tanggal</label><input id="jurnalTanggal" type="date" /></div>
+          <div class="field">
+            <label>Akun (COA)</label>
+            <select id="jurnalAkun">
+              <option value="1101 - Kas">1101 - Kas</option>
+              <option value="1102 - Bank">1102 - Bank</option>
+              <option value="1103 - Piutang Usaha">1103 - Piutang Usaha</option>
+              <option value="1201 - Persediaan">1201 - Persediaan</option>
+              <option value="3101 - Modal Desa">3101 - Modal Desa</option>
+              <option value="4101 - Pendapatan Usaha">4101 - Pendapatan Usaha</option>
+              <option value="5101 - Beban Operasional">5101 - Beban Operasional</option>
+              <option value="5102 - Beban Honor &amp; Insentif">5102 - Beban Honor &amp; Insentif</option>
+            </select>
+          </div>
+          <div class="field"><label>Uraian Transaksi</label><input id="jurnalUraian" type="text" placeholder="Contoh: Penyertaan modal tahap 1" /></div>
+          <div class="field"><label>Debit (Rp)</label><input id="jurnalDebit" type="number" value="0" /></div>
+          <div class="field"><label>Kredit (Rp)</label><input id="jurnalKredit" type="number" value="0" /></div>
+          <div class="field"><label>Catatan Input Oleh</label><input id="jurnalOleh" type="text" placeholder="Misbah / Bendahara" /></div>
+        </div>
+        <button id="btnAddJurnal" type="button">Catat Jurnal</button>
+        <table>
+          <thead>
+            <tr>
+              <th>Tanggal</th><th>Akun</th><th>Uraian</th><th>Petugas</th>
+              <th class="num">Debit</th><th class="num">Kredit</th><th class="no-print">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="jurnalBody"></tbody>
+        </table>
+      </div>
+
+      <!-- TAB 4: NERACA & LABA RUGI -->
+      <div id="tab-laporan" class="card tab-panel hidden">
+        <h3 style="margin-top:0">Ringkasan Neraca &amp; Laba Rugi (Proyeksi)</h3>
+        <div class="grid-2">
+          <div>
+            <h4>Posisi Keuangan (Ringkas)</h4>
+            <table>
+              <tbody>
+                <tr><td>Kas &amp; Setara Kas (Akumulasi Debit)</td><td class="num" id="lapKas">Rp 0</td></tr>
+                <tr><td>Aset Tetap (Nilai Buku)</td><td class="num" id="lapAset">Rp 0</td></tr>
+                <tr><td><strong>Total Aset</strong></td><td class="num" id="lapTotalAset"><strong>Rp 0</strong></td></tr>
+                <tr><td>Modal Desa &amp; Penyertaan</td><td class="num" id="lapModal">Rp 0</td></tr>
+                <tr><td>Kewajiban / Kredit Tercatat</td><td class="num" id="lapKredit">Rp 0</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div>
+            <h4>Ikhtisar Pendapatan &amp; Beban</h4>
+            <table>
+              <tbody>
+                <tr><td>Pendapatan Usaha (4101)</td><td class="num" id="lapPendapatan">Rp 0</td></tr>
+                <tr><td>Beban Operasional &amp; Honor (5101–5102)</td><td class="num" id="lapBeban">Rp 0</td></tr>
+                <tr><td><strong>Surplus / (Defisit) Berjalan</strong></td><td class="num" id="lapSurplus"><strong>Rp 0</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: ASET -->
+      <div id="tab-aset" class="card tab-panel hidden">
+        <h3 style="margin-top:0">Inventaris &amp; Aset Tetap BUMDesa</h3>
+        <div class="grid-3">
+          <div class="field"><label>Nama Aset</label><input id="asetNama" type="text" placeholder="Laptop / Motor Operasional" /></div>
+          <div class="field"><label>Tahun Perolehan</label><input id="asetTahun" type="number" value="2026" /></div>
+          <div class="field"><label>Nilai Perolehan (Rp)</label><input id="asetNilai" type="number" value="0" /></div>
+        </div>
+        <button id="btnAddAset" type="button">Tambah Aset</button>
+        <table>
+          <thead>
+            <tr><th>Nama Aset</th><th>Tahun</th><th class="num">Nilai (Rp)</th><th class="no-print">Aksi</th></tr>
+          </thead>
+          <tbody id="asetBody"></tbody>
+        </table>
+      </div>
+
+      <!-- TAB 6: LPJ 7 BAGIAN -->
+      <div id="tab-lpj" class="card tab-panel hidden">
+        <div class="lpj-kop">
+          <div style="font-size:18px;font-weight:800;text-transform:uppercase" id="lpjKopNama">BUMDesa</div>
+          <div class="muted" id="lpjKopMeta">Kecamatan Bungursari, Kabupaten Purwakarta — Tahun Buku 2026</div>
+        </div>
+        <div class="lpj-section"><strong>I. Pendahuluan &amp; Dasar Hukum</strong><p class="muted" id="lpjSec1"></p></div>
+        <div class="lpj-section"><strong>II. Kelembagaan &amp; SDM Pengelola</strong><p class="muted" id="lpjSec2"></p></div>
+        <div class="lpj-section"><strong>III. Kegiatan Usaha &amp; Operasional</strong><p class="muted" id="lpjSec3"></p></div>
+        <div class="lpj-section"><strong>IV. Penyertaan Modal &amp; Sumber Pendanaan</strong><p class="muted" id="lpjSec4"></p></div>
+        <div class="lpj-section"><strong>V. Laporan Keuangan (Jurnal, Neraca &amp; Laba Rugi)</strong><p class="muted" id="lpjSec5"></p></div>
+        <div class="lpj-section"><strong>VI. Inventaris &amp; Pengelolaan Aset</strong><p class="muted" id="lpjSec6"></p></div>
+        <div class="lpj-section"><strong>VII. Evaluasi, Kendala &amp; Rencana Tindak Lanjut</strong><p class="muted" id="lpjSec7"></p></div>
+
+        <div class="ttd-grid">
+          <div><div>Mengetahui, Penasihat</div><div class="ttd-space"></div><strong id="ttdPenasihat">-</strong></div>
+          <div><div>Direktur BUMDesa</div><div class="ttd-space"></div><strong id="ttdDirektur">-</strong></div>
+          <div><div>Bendahara</div><div class="ttd-space"></div><strong id="ttdBendahara">-</strong></div>
+        </div>
+        <div class="disclaimer">
+          Alat bantu pendampingan akuntansi &amp; pelaporan BUMDesa — bukan portal resmi Kemendesa.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://nyxrbgzutqjlkayokaqs.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Z5JXH97v9Eh-T5VoGaTFJA_bis_w3Tv';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    const WORKSPACES = {
+      '3214132001': { nama: 'BUMDesa Ciwangi', desa: 'Ciwangi' },
+      '3214132002': { nama: 'BUMDesa Cibening', desa: 'Cibening' },
+      '3214132003': { nama: 'BUMDesa Bungursari', desa: 'Bungursari' },
+      '3214132004': { nama: 'BUMDesa Dangdeur', desa: 'Dangdeur' },
+      '3214132005': { nama: 'BUMDesa Cibungur', desa: 'Cibungur' },
+      '3214132006': { nama: 'BUMDesa Bumi Raharja', desa: 'Wanakerta' },
+      '3214132007': { nama: 'BUMDesa Cinangka', desa: 'Cinangka' },
+      '3214132008': { nama: 'BUMDesa Cikopo', desa: 'Cikopo' },
+      '3214132009': { nama: 'BUMDesa Cibodas', desa: 'Cibodas' },
+      '3214132010': { nama: 'BUMDesa Karangmukti', desa: 'Karangmukti' }
+    };
+
+    const authState = {
+      user: null,
+      memberships: [],
+      activeBumdesId: null,
+      activeRole: null,
+      isTpp: false,
+      initializing: false
+    };
+
+    let payload = createDefaultPayload('3214132006');
+
+    function createDefaultPayload(id) {
+      const info = WORKSPACES[id] || { nama: `BUMDesa ${id}`, desa: id };
+      const isWanakerta = id === '3214132006';
+      return {
+        bumdes_id: id,
+        profil: {
+          nama: info.nama,
+          desa: info.desa,
+          tahun: 2026,
+          direktur: isWanakerta ? 'Asep Suhana' : '',
+          sekretaris: isWanakerta ? 'Deni Eka Purnama' : '',
+          bendahara: isWanakerta ? 'Misbah' : '',
+          penasihat: '',
+          pengawas: '',
+          alamat: `Desa ${info.desa}, Kec. Bungursari, Kab. Purwakarta`,
+          unit_usaha: ''
+        },
+        modal: [],
+        jurnal: [],
+        aset: []
+      };
+    }
+
+    const fmtRp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    const cacheKey = (id) => `bumdes_data_${id}_v1`;
+
+    function setSyncBadge(text, cls = '') {
+      const el = document.getElementById('syncBadge');
+      el.textContent = text;
+      el.className = 'badge ' + cls;
+    }
+
+    function showLogin(msg = '') {
+      document.getElementById('loginView').classList.remove('hidden');
+      document.getElementById('appView').classList.add('hidden');
+      ['workspaceSwitcher','btnSyncNow','btnExportJson','btnImportTrigger','btnPrint','btnLogout'].forEach(id =>
+        document.getElementById(id).classList.add('hidden')
+      );
+      document.getElementById('loginError').textContent = msg;
+      document.getElementById('headerMeta').textContent = 'Belum masuk';
+    }
+
+    function showApp() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      ['btnSyncNow','btnExportJson','btnImportTrigger','btnPrint','btnLogout'].forEach(id =>
+        document.getElementById(id).classList.remove('hidden')
+      );
+    }
+
+    function renderSwitcher() {
+      const sel = document.getElementById('workspaceSwitcher');
+      sel.innerHTML = '';
+      authState.memberships.forEach(m => {
+        const info = WORKSPACES[m.bumdes_id] || { nama: m.bumdes_id, desa: '' };
+        const opt = document.createElement('option');
+        opt.value = m.bumdes_id;
+        opt.textContent = `${m.bumdes_id} — ${info.nama} (${info.desa})`;
+        if (m.bumdes_id === authState.activeBumdesId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      sel.classList.toggle('hidden', !authState.isTpp || authState.memberships.length <= 1);
+    }
+
+    function renderAll() {
+      try {
+        const id = authState.activeBumdesId;
+        const p = payload.profil || {};
+        const modalList = payload.modal || [];
+        const jurnalList = payload.jurnal || [];
+        const asetList = payload.aset || [];
+
+        const totalModal = modalList.reduce((s, x) => s + Number(x.nominal || 0), 0);
+        const totalDebit = jurnalList.reduce((s, x) => s + Number(x.debit || 0), 0);
+        const totalKredit = jurnalList.reduce((s, x) => s + Number(x.kredit || 0), 0);
+        const totalAset = asetList.reduce((s, x) => s + Number(x.nilai || 0), 0);
+        const selisih = totalDebit - totalKredit;
+
+        const pendapatan = jurnalList
+          .filter(x => String(x.akun || '').startsWith('4101'))
+          .reduce((s, x) => s + Number(x.kredit || 0) - Number(x.debit || 0), 0);
+        const beban = jurnalList
+          .filter(x => String(x.akun || '').startsWith('51'))
+          .reduce((s, x) => s + Number(x.debit || 0) - Number(x.kredit || 0), 0);
+        const surplus = pendapatan - beban;
+
+        document.getElementById('headerTitle').textContent = `${p.nama || id} — Desa ${p.desa || ''}`;
+        document.getElementById('headerMeta').textContent = `Kode ${id} | Peran: ${authState.activeRole} | ${authState.user?.email || ''}`;
+
+        document.getElementById('kpiModal').textContent = fmtRp(totalModal);
+        document.getElementById('kpiDebit').textContent = fmtRp(totalDebit);
+        document.getElementById('kpiJurnalCount').textContent = `${jurnalList.length} transaksi jurnal`;
+        document.getElementById('kpiKredit').textContent = fmtRp(totalKredit);
+        document.getElementById('kpiSelisih').textContent = `Selisih: ${fmtRp(selisih)}`;
+        document.getElementById('kpiAset').textContent = fmtRp(totalAset);
+        document.getElementById('kpiAsetCount').textContent = `${asetList.length} unit aset tercatat`;
+
+        const banner = document.getElementById('balanceBanner');
+        if (selisih === 0) {
+          banner.className = 'status-banner ok';
+          banner.textContent = `Neraca Jurnal Seimbang (Debit = Kredit: ${fmtRp(totalDebit)}) — Workspace Terkunci ${id}`;
+        } else {
+          banner.className = 'status-banner warn';
+          banner.textContent = `Perhatian: Jurnal belum seimbang (Selisih ${fmtRp(selisih)}) — Workspace Terkunci ${id}`;
+        }
+
+        // Profil inputs
+        document.getElementById('profKode').value = id;
+        document.getElementById('profNama').value = p.nama || '';
+        document.getElementById('profTahun').value = p.tahun || 2026;
+        document.getElementById('profDirektur').value = p.direktur || '';
+        document.getElementById('profSekretaris').value = p.sekretaris || '';
+        document.getElementById('profBendahara').value = p.bendahara || '';
+        document.getElementById('profPenasihat').value = p.penasihat || '';
+        document.getElementById('profPengawas').value = p.pengawas || '';
+        document.getElementById('profAlamat').value = p.alamat || '';
+        document.getElementById('profUnitUsaha').value = p.unit_usaha || '';
+
+        // Modal table
+        const mBody = document.getElementById('modalBody');
+        mBody.innerHTML = '';
+        modalList.forEach((m, i) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${esc(m.sumber)}</td><td>${esc(m.dok)}</td><td class="num">${fmtRp(m.nominal)}</td><td class="no-print"><button class="danger sm" onclick="delItem('modal',${i})">Hapus</button></td>`;
+          mBody.appendChild(tr);
+        });
+
+        // Jurnal table
+        const jBody = document.getElementById('jurnalBody');
+        jBody.innerHTML = '';
+        jurnalList.forEach((j, i) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${esc(j.tanggal)}</td><td>${esc(j.akun)}</td><td>${esc(j.uraian)}</td><td>${esc(j.oleh)}</td><td class="num">${fmtRp(j.debit)}</td><td class="num">${fmtRp(j.kredit)}</td><td class="no-print"><button class="danger sm" onclick="delItem('jurnal',${i})">Hapus</button></td>`;
+          jBody.appendChild(tr);
+        });
+
+        // Aset table
+        const aBody = document.getElementById('asetBody');
+        aBody.innerHTML = '';
+        asetList.forEach((a, i) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${esc(a.nama)}</td><td>${esc(a.tahun)}</td><td class="num">${fmtRp(a.nilai)}</td><td class="no-print"><button class="danger sm" onclick="delItem('aset',${i})">Hapus</button></td>`;
+          aBody.appendChild(tr);
+        });
+
+        // Laporan
+        document.getElementById('lapKas').textContent = fmtRp(totalDebit);
+        document.getElementById('lapAset').textContent = fmtRp(totalAset);
+        document.getElementById('lapTotalAset').textContent = fmtRp(totalDebit + totalAset);
+        document.getElementById('lapModal').textContent = fmtRp(totalModal);
+        document.getElementById('lapKredit').textContent = fmtRp(totalKredit);
+        document.getElementById('lapPendapatan').textContent = fmtRp(pendapatan);
+        document.getElementById('lapBeban').textContent = fmtRp(beban);
+        document.getElementById('lapSurplus').textContent = fmtRp(surplus);
+
+        // LPJ 7 bagian
+        document.getElementById('lpjKopNama').textContent = p.nama || id;
+        document.getElementById('lpjKopMeta').textContent = `Desa ${p.desa || ''}, Kec. Bungursari, Kab. Purwakarta — Tahun Buku ${p.tahun || 2026}`;
+        document.getElementById('lpjSec1').textContent = `Laporan pertanggungjawaban ${p.nama || id} (kode ${id}) tahun buku ${p.tahun || 2026} disusun sebagai alat bantu pendampingan akuntansi desa.`;
+        document.getElementById('lpjSec2').textContent = `Penasihat: ${p.penasihat || '-'} | Pengawas: ${p.pengawas || '-'} | Direktur: ${p.direktur || '-'} | Sekretaris: ${p.sekretaris || '-'} | Bendahara: ${p.bendahara || '-'}.`;
+        document.getElementById('lpjSec3').textContent = p.unit_usaha || 'Belum diisi pada tab Profil & Pengurus.';
+        document.getElementById('lpjSec4').textContent = `Total penyertaan modal tercatat ${fmtRp(totalModal)} dari ${modalList.length} sumber pendanaan.`;
+        document.getElementById('lpjSec5').textContent = `Jurnal: ${jurnalList.length} baris (Debit ${fmtRp(totalDebit)}, Kredit ${fmtRp(totalKredit)}). Proyeksi Surplus/Defisit: ${fmtRp(surplus)}.`;
+        document.getElementById('lpjSec6').textContent = `Tercatat ${asetList.length} item aset dengan nilai buku ${fmtRp(totalAset)}.`;
+        document.getElementById('lpjSec7').textContent = selisih === 0 ? 'Saldo jurnal seimbang; lanjutkan verifikasi dokumen pendukung bersama PLD.' : `Terdapat selisih jurnal ${fmtRp(selisih)} yang perlu direkonsiliasi sebelum finalisasi LPJ.`;
+        document.getElementById('ttdPenasihat').textContent = p.penasihat || '(Penasihat)';
+        document.getElementById('ttdDirektur').textContent = p.direktur || '(Direktur)';
+        document.getElementById('ttdBendahara').textContent = p.bendahara || '(Bendahara)';
+      } catch (err) {
+        console.error(err);
+        setSyncBadge('Render Warning', 'warn');
+      }
+    }
+
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    async function loadWorkspace(id) {
+      const def = createDefaultPayload(id);
+      const localRaw = localStorage.getItem(cacheKey(id));
+      payload = localRaw ? deepMerge(def, JSON.parse(localRaw)) : def;
+      renderAll();
+
+      try {
+        const { data, error } = await sb.from('bumdes_state').select('payload').eq('bumdes_id', id).maybeSingle();
+        if (error) { setSyncBadge('Offline / Cache', 'offline'); return; }
+        if (data && data.payload && Object.keys(data.payload).length > 0) {
+          payload = deepMerge(def, data.payload);
+          payload.bumdes_id = id;
+          localStorage.setItem(cacheKey(id), JSON.stringify(payload));
+          renderAll();
+        }
+        setSyncBadge('Tersinkron Cloud', '');
+      } catch (_) {
+        setSyncBadge('Offline / Cache', 'offline');
+      }
+    }
+
+    function deepMerge(base, incoming) {
+      if (!incoming || typeof incoming !== 'object') return base;
+      const out = { ...base, ...incoming };
+      out.profil = { ...(base.profil || {}), ...(incoming.profil || {}) };
+      out.modal = Array.isArray(incoming.modal) ? incoming.modal : (base.modal || []);
+      out.jurnal = Array.isArray(incoming.jurnal) ? incoming.jurnal : (base.jurnal || []);
+      out.aset = Array.isArray(incoming.aset) ? incoming.aset : (base.aset || []);
+      return out;
+    }
+
+    async function saveWorkspace() {
+      const id = authState.activeBumdesId;
+      if (!id) return;
+      payload.bumdes_id = id;
+      localStorage.setItem(cacheKey(id), JSON.stringify(payload));
+      renderAll();
+      if (!authState.user) return;
+      try {
+        const { error } = await sb.from('bumdes_state').upsert({
+          bumdes_id: id,
+          schema_version: 'v1',
+          payload,
+          updated_by: authState.user.id,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'bumdes_id' });
+        setSyncBadge(error ? 'Pending Sync' : 'Tersinkron Cloud', error ? 'offline' : '');
+      } catch (_) {
+        setSyncBadge('Pending Sync', 'offline');
+      }
+    }
+
+    window.delItem = async (key, idx) => {
+      payload[key].splice(idx, 1);
+      await saveWorkspace();
+    };
+
+    async function initAuth() {
+      if (authState.initializing) return;
+      authState.initializing = true;
+      try {
+        const { data: { session } } = await sb.auth.getSession();
+        if (!session?.user) { showLogin(); return; }
+        authState.user = session.user;
+
+        const { data: members, error } = await sb
+          .from('bumdes_members')
+          .select('bumdes_id, role, nama_tampil')
+          .eq('user_id', session.user.id)
+          .eq('is_active', true);
+
+        if (error || !members?.length) {
+          showLogin('Akun belum terdaftar di bumdes_members aktif.');
+          return;
+        }
+        authState.memberships = members;
+        authState.isTpp = members.some(m => m.role === 'tpp');
+        const saved = localStorage.getItem('bumdes_active_id_v1');
+        const chosen = members.find(m => m.bumdes_id === saved) || members[0];
+        authState.activeBumdesId = chosen.bumdes_id;
+        authState.activeRole = chosen.role;
+        localStorage.setItem('bumdes_active_id_v1', chosen.bumdes_id);
+
+        renderSwitcher();
+        showApp();
+        await loadWorkspace(chosen.bumdes_id);
+      } finally {
+        authState.initializing = false;
+      }
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+      });
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      document.getElementById('loginError').textContent = '';
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) { document.getElementById('loginError').textContent = error.message; return; }
+      await initAuth();
+    });
+
+    document.getElementById('workspaceSwitcher').addEventListener('change', async (e) => {
+      const m = authState.memberships.find(x => x.bumdes_id === e.target.value);
+      if (!m) return;
+      authState.activeBumdesId = m.bumdes_id;
+      authState.activeRole = m.role;
+      localStorage.setItem('bumdes_active_id_v1', m.bumdes_id);
+      await loadWorkspace(m.bumdes_id);
+    });
+
+    document.getElementById('btnSaveProfil').addEventListener('click', async () => {
+      payload.profil = {
+        ...payload.profil,
+        nama: document.getElementById('profNama').value.trim(),
+        tahun: Number(document.getElementById('profTahun').value || 2026),
+        direktur: document.getElementById('profDirektur').value.trim(),
+        sekretaris: document.getElementById('profSekretaris').value.trim(),
+        bendahara: document.getElementById('profBendahara').value.trim(),
+        penasihat: document.getElementById('profPenasihat').value.trim(),
+        pengawas: document.getElementById('profPengawas').value.trim(),
+        alamat: document.getElementById('profAlamat').value.trim(),
+        unit_usaha: document.getElementById('profUnitUsaha').value.trim()
+      };
+      await saveWorkspace();
+    });
+
+    document.getElementById('btnAddModal').addEventListener('click', async () => {
+      const sumber = document.getElementById('modalSumber').value.trim();
+      const dok = document.getElementById('modalDok').value.trim();
+      const nominal = Number(document.getElementById('modalNominal').value || 0);
+      if (!sumber) return;
+      payload.modal.push({ sumber, dok, nominal });
+      document.getElementById('modalSumber').value = '';
+      document.getElementById('modalDok').value = '';
+      document.getElementById('modalNominal').value = '0';
+      await saveWorkspace();
+    });
+
+    document.getElementById('btnAddJurnal').addEventListener('click', async () => {
+      const tanggal = document.getElementById('jurnalTanggal').value || new Date().toISOString().slice(0, 10);
+      const akun = document.getElementById('jurnalAkun').value;
+      const uraian = document.getElementById('jurnalUraian').value.trim();
+      const debit = Number(document.getElementById('jurnalDebit').value || 0);
+      const kredit = Number(document.getElementById('jurnalKredit').value || 0);
+      const oleh = document.getElementById('jurnalOleh').value.trim() || authState.user?.email || '';
+      if (!uraian) return;
+      payload.jurnal.push({ tanggal, akun, uraian, oleh, debit, kredit });
+      document.getElementById('jurnalUraian').value = '';
+      document.getElementById('jurnalDebit').value = '0';
+      document.getElementById('jurnalKredit').value = '0';
+      await saveWorkspace();
+    });
+
+    document.getElementById('btnAddAset').addEventListener('click', async () => {
+      const nama = document.getElementById('asetNama').value.trim();
+      const tahun = Number(document.getElementById('asetTahun').value || 2026);
+      const nilai = Number(document.getElementById('asetNilai').value || 0);
+      if (!nama) return;
+      payload.aset.push({ nama, tahun, nilai });
+      document.getElementById('asetNama').value = '';
+      document.getElementById('asetNilai').value = '0';
+      await saveWorkspace();
+    });
+
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      const id = authState.activeBumdesId || 'bumdes';
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `LPJ_${id}_${payload.profil?.tahun || 2026}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('btnImportTrigger').addEventListener('click', () => document.getElementById('importJsonInput').click());
+    document.getElementById('importJsonInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        payload = deepMerge(createDefaultPayload(authState.activeBumdesId), parsed);
+        payload.bumdes_id = authState.activeBumdesId;
+        await saveWorkspace();
+      } catch (_) {
+        alert('File JSON tidak valid.');
+      }
+      e.target.value = '';
+    });
+
+    document.getElementById('btnSyncNow').addEventListener('click', saveWorkspace);
+    document.getElementById('btnPrint').addEventListener('click', () => window.print());
+    document.getElementById('btnLogout').addEventListener('click', async () => {
+      await sb.auth.signOut();
+      authState.user = null;
+      authState.memberships = [];
+      authState.activeBumdesId = null;
+      showLogin();
+    });
+
+    sb.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        authState.user = null;
+        authState.memberships = [];
+        authState.activeBumdesId = null;
+        showLogin();
+      }
+    });
+
+    initAuth();
+  </script>
+</body>
+</html>
