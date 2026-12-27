@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uji AI LPJ - E-BUMDesa</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#0f172a;font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+  main{max-width:760px;margin:24px auto;padding:16px}.card{background:#fff;border:1px solid #dbe3ee;border-radius:16px;padding:18px;margin-bottom:14px}
+  h1{font-size:22px;margin:0 0 8px}p{line-height:1.5}.muted{color:#64748b;font-size:13px}
+  button{border:0;border-radius:10px;background:#145da0;color:#fff;padding:13px 16px;font-weight:700;width:100%;font-size:15px}
+  button:disabled{opacity:.55}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0f172a;color:#e2e8f0;padding:14px;border-radius:12px;font-size:12px;max-height:65vh;overflow:auto}
+  .status{padding:12px;border-radius:10px;background:#eff6ff;color:#1e40af;font-size:13px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<main>
+  <section class="card">
+    <h1>Uji AI Penyusunan LPJ</h1>
+    <p class="muted">Halaman pengujian terpisah. Data yang dikirim di bawah ini sepenuhnya fiktif. Hasil hanya ditampilkan di halaman ini dan tidak disimpan ke database.</p>
+    <div id="status" class="status">Memeriksa sesi login...</div>
+  </section>
+  <section class="card">
+    <p><b>Data dummy:</b> BUMDesa Sejahtera Mandiri, Desa Sukamaju, Semester I 2026.</p>
+    <p>Pendapatan Rp85.000.000; biaya operasional Rp55.000.000; laba bersih Rp30.000.000.</p>
+    <button id="run" type="button" disabled>Uji Penyusunan LPJ dengan AI</button>
+    <p class="muted">Tombol hanya aktif jika sesi login Supabase ditemukan.</p>
+  </section>
+  <section class="card">
+    <b>Hasil pengujian</b>
+    <pre id="output">Belum ada pengujian.</pre>
+  </section>
+</main>
+<script>
+(async function(){
+  const statusEl = document.getElementById('status');
+  const outputEl = document.getElementById('output');
+  const button = document.getElementById('run');
+
+  // Samakan konfigurasi dan default auth storage dengan aplikasi utama.
+  const url = (localStorage.getItem('ebumdes_sb_url_v1') ||
+    'https://nyxrbgzutqjlkayokaqs.supabase.co').trim();
+  const key = (localStorage.getItem('ebumdes_sb_anon_key_v1') ||
+    'sb_publishable_Z5JXH97v9Eh-T5VoGaTFJA_bis_w3Tv').trim();
+
+  if (!window.supabase || !url || !key) {
+    statusEl.textContent = 'Library atau konfigurasi Supabase tidak tersedia.';
+    return;
+  }
+
+  const client = window.supabase.createClient(url, key);
+  const {data, error} = await client.auth.getSession();
+
+  if (error || !data || !data.session || !data.session.access_token) {
+    statusEl.textContent = 'Sesi login tidak ditemukan pada browser ini. Buka aplikasi utama, login, lalu buka ulang halaman ini pada Chrome yang sama.';
+    outputEl.textContent = error ? error.message : 'Tidak ada sesi aktif.';
+    return;
+  }
+
+  statusEl.textContent = 'Sesi login ditemukan. Email: ' +
+    (data.session.user && data.session.user.email ? data.session.user.email : 'akun aktif') +
+    '. Token tidak ditampilkan.';
+  button.disabled = false;
+
+  button.addEventListener('click', async function(){
+    button.disabled = true;
+    button.textContent = 'Sedang menghubungi Gemini...';
+    outputEl.textContent = 'Memproses data dummy...';
+
+    const report = {
+      nama_bumdesa: 'BUMDesa Sejahtera Mandiri',
+      desa: 'Desa Sukamaju',
+      periode: 'Semester I Tahun 2026',
+      bidang_usaha: ['Perdagangan', 'Jasa pembayaran'],
+      pendapatan: 85000000,
+      biaya_operasional: 55000000,
+      laba_bersih: 30000000,
+      kendala: [
+        'Pencatatan transaksi belum sepenuhnya tertib',
+        'Pemasaran produk masih terbatas'
+      ],
+      kegiatan: [
+        'Pengembangan unit perdagangan',
+        'Peningkatan pelayanan jasa pembayaran'
+      ]
+    };
+
+    try {
+      const {data: result, error: invokeError} =
+        await client.functions.invoke('lpj-ai-generate', {
+          body: {report}
+        });
+
+      if (invokeError) {
+        let detail = invokeError.message || 'Permintaan fungsi gagal.';
+        try {
+          if (invokeError.context && typeof invokeError.context.json === 'function') {
+            const body = await invokeError.context.json();
+            if (body && body.error) detail = body.error;
+            else detail = JSON.stringify(body);
+          }
+        } catch (_) {}
+        throw new Error(detail);
+      }
+
+      outputEl.textContent = JSON.stringify(result, null, 2);
+      statusEl.textContent = result && result.success
+        ? 'Berhasil: fungsi AI memberikan respons.'
+        : 'Fungsi merespons, tetapi periksa hasil di bawah.';
+    } catch (err) {
+      outputEl.textContent = String(err && err.message ? err.message : err);
+      statusEl.textContent = 'Pengujian gagal. Periksa pesan hasil di bawah.';
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Uji Ulang AI LPJ';
+    }
+  });
+})().catch(function(err){
+  document.getElementById('status').textContent =
+    'Gagal memulai pengujian: ' + (err && err.message ? err.message : String(err));
+});
+</script>
+</body>
+</html>
