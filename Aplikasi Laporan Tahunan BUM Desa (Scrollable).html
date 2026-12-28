@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laporan Tahunan BUM Desa</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            bum: {
+              green: '#16a34a',
+              greenDark: '#15803d',
+              lime: '#bef264',
+              limeDark: '#84cc16',
+              olive: '#65a30d',
+              oliveDark: '#4d7c0f',
+              bg: '#f1f5f9'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #1e293b;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #e2e8f0; }
+    ::-webkit-scrollbar-thumb { background: #65a30d; border-radius: 4px; }
+
+    /* A4 Page Card */
+    .a4-page {
+      background: #ffffff;
+      width: 100%;
+      max-width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto 2rem auto;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05);
+      border: 1px solid #e2e8f0;
+      border-radius: 0.5rem;
+      position: relative;
+      scroll-margin-top: 84px;
+    }
+    @media (max-width: 640px) {
+      .a4-page {
+        min-height: auto;
+        border-radius: 0.75rem;
+      }
+    }
+
+    /* Editable inputs */
+    .doc-input {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      transition: all 0.2s ease;
+    }
+    .doc-input:focus {
+      outline: none;
+      border-color: #16a34a;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 9999;
+      transform: translateY(120px);
+      opacity: 0;
+      transition: all 0.3s ease;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+
+    /* Print Styles */
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print { display: none !important; }
+      #mainWrapper { margin-left: 0 !important; padding: 0 !important; }
+      .a4-page {
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+        min-height: 270mm !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .a4-page:last-of-type {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      input, textarea, select {
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        resize: none !important;
+        overflow: visible !important;
+      }
+      .border-b-sig {
+        border-bottom: 1.5px solid #334155 !important;
+        border-radius: 0 !important;
+      }
+      table { width: 100% !important; border-collapse: collapse !important; }
+      th, td { border: 1px solid #94a3b8 !important; }
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- STICKY TOP TOOLBAR -->
+  <header class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- Left: Menu toggle + Title -->
+      <div class="flex items-center gap-3">
+        <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700" title="Menu Navigasi">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div>
+          <h1 class="font-extrabold text-sm sm:text-base text-bum-greenDark leading-tight">Laporan Tahunan BUM Desa</h1>
+          <p class="text-[11px] text-slate-500 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-bum-green inline-block"></span>
+            <span id="saveStatus">Tersimpan otomatis</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Right: Action Buttons -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button onclick="saveState(true)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs px-3 py-2 rounded-lg transition">
+          Simpan
+        </button>
+        <button onclick="exportJSON()" class="bg-white hover:bg-lime-50 border border-slate-300 text-slate-700 font-semibold text-xs px-3 py-2 rounded-lg transition">
+          Ekspor JSON
+        </button>
+        <label class="bg-white hover:bg-lime-50 border border-slate-300 text-slate-700 font-semibold text-xs px-3 py-2 rounded-lg transition cursor-pointer">
+          Impor JSON
+          <input type="file" accept=".json" class="hidden" onchange="importJSON(event)" />
+        </label>
+        <button onclick="openResetModal()" class="bg-white hover:bg-red-50 border border-red-200 text-red-600 font-semibold text-xs px-3 py-2 rounded-lg transition">
+          Reset
+        </button>
+        <button onclick="window.print()" class="bg-bum-green hover:bg-bum-greenDark text-white font-bold text-xs sm:text-sm px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          Cetak / Simpan PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- LEFT SIDEBAR JUMP NAVIGATION -->
+  <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 pt-4 pb-6 flex flex-col transform -translate-x-full lg:translate-x-0 lg:top-[61px] transition-transform duration-300 shadow-xl lg:shadow-none">
+    <div class="px-4 pb-3 border-b border-slate-100 flex items-center justify-between">
+      <span class="text-xs font-extrabold uppercase tracking-wider text-bum-oliveDark">Navigasi Halaman</span>
+      <button id="closeSidebarBtn" class="lg:hidden p-1 rounded-lg bg-slate-100 text-slate-600">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <nav class="flex-1 overflow-y-auto p-3 space-y-1 text-xs sm:text-sm" id="navMenu">
+      <a href="#sec-cover" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium text-slate-700 hover:bg-green-50 hover:text-bum-greenDark transition">
+        <span class="w-6 h-6 rounded bg-bum-green text-white text-[10px] font-bold flex items-center justify-center">0</span> Cover (Sampul)
+      </a>
+      <a href="#sec-pertanggungjawaban" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium text-slate-700 hover:bg-green-50 hover:text-bum-greenDark transition">
+        <span class="w-6 h-6 rounded bg-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center">LP</span> Lembar Pertanggungjawaban
+      </a>
+      <a href="#sec-pengantar" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium text-slate-700 hover:bg-green-50 hover:text-bum-greenDark transition">
+        <span class="w-6 h-6 rounded bg-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center">KP</span> Kata Pengantar
+      </a>
+      <a href="#sec-daftarisi" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium text-slate-700 hover:bg-green-50 hover:text-bum-greenDark transition">
+        <span class="w-6 h-6 rounded bg-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center">DI</span> Daftar Isi
+      </a>
+      <div class="pt-2 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Isi Dokumen</div>
+      <a href="#sec-bab1" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium text-slate-700 hover:bg-lime-50 hover:text-bum-oliveDark transition">
+        <span class="w-6 h-6 rounded bg-bum-lime text-bum-oliveDark text-[10px] font-bold flex items-center justify-center">I</span> BAB 1: Ikhtisar Pencapaian
+      </a>
+      <a href="#sec-bab2" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium text-slate-700 hover:bg-lime-50 hover:text-bum-oliveDark transition">
+        <span class="w-6 h-6 rounded bg-bum-lime text-bum-oliveDark text-[10px] font-bold flex items-center justify-center">II</span> BAB 2: Laporan Manajemen
+      </a>
+      <a href="#sec-bab3" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium text-slate-700 hover:bg-lime-50 hover:text-bum-oliveDark transition">
+        <span class="w-6 h-6 rounded bg-bum-lime text-bum-oliveDark text-[10px] font-bold flex items-center justify-center">III</span> BAB 3: Profil BUM Desa
+      </a>
+      <a href="#sec-bab4" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium text-slate-700 hover:bg-lime-50 hover:text-bum-oliveDark transition">
+        <span class="w-6 h-6 rounded bg-bum-lime text-bum-oliveDark text-[10px] font-bold flex items-center justify-center">IV</span> BAB 4: Kinerja BUM Desa
+      </a>
+      <a href="#sec-bab5" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium text-slate-700 hover:bg-lime-50 hover:text-bum-oliveDark transition">
+        <span class="w-6 h-6 rounded bg-bum-lime text-bum-oliveDark text-[10px] font-bold flex items-center justify-center">V</span> BAB 5: Permasalahan
+      </a>
+      <a href="#sec-bab6" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium text-slate-700 hover:bg-lime-50 hover:text-bum-oliveDark transition">
+        <span class="w-6 h-6 rounded bg-bum-lime text-bum-oliveDark text-[10px] font-bold flex items-center justify-center">VI</span> BAB 6: Potensi & Peluang
+      </a>
+      <a href="#sec-bab7" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium text-slate-700 hover:bg-lime-50 hover:text-bum-oliveDark transition">
+        <span class="w-6 h-6 rounded bg-bum-lime text-bum-oliveDark text-[10px] font-bold flex items-center justify-center">VII</span> BAB 7: Strategi & Kebijakan
+      </a>
+      <a href="#sec-bab8" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg font-medium text-slate-700 hover:bg-lime-50 hover:text-bum-oliveDark transition">
+        <span class="w-6 h-6 rounded bg-bum-olive text-white text-[10px] font-bold flex items-center justify-center">VIII</span> BAB 8: Laporan Keuangan
+      </a>
+    </nav>
+    <div class="px-4 pt-3 border-t border-slate-100 text-[11px] text-slate-500">
+      Scroll ke bawah untuk melihat seluruh halaman secara berurutan.
+    </div>
+  </aside>
+
+  <!-- MAIN CONTINUOUS SCROLLABLE DOCUMENT -->
+  <main id="mainWrapper" class="lg:ml-64 py-6 px-3 sm:px-6 lg:px-8">
+
+    <!-- ==================== 1. COVER (SAMPUL) ==================== -->
+    <section id="sec-cover" class="a4-page overflow-hidden flex flex-col justify-between p-6 sm:p-12">
+      <!-- Decorative SVG Waves -->
+      <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 1130" preserveAspectRatio="none">
+        <path d="M0,0 L800,0 L800,250 C670,310 610,420 550,530 C510,300 370,110 0,130 Z" fill="#16a34a"/>
+        <path d="M0,85 C220,35 420,120 520,275 C380,145 180,115 0,195 Z" fill="#bef264" opacity="0.92"/>
+        <path d="M0,625 C240,565 440,685 800,485 L800,665 C520,765 280,825 0,725 Z" fill="#84cc16"/>
+        <path d="M0,705 C300,785 540,645 800,525 L800,790 C500,910 260,970 0,890 Z" fill="#15803d" opacity="0.92"/>
+        <path d="M0,890 C200,950 360,910 480,850 L200,1130 L0,1130 Z" fill="#bef264" opacity="0.88"/>
+        <circle cx="520" cy="805" r="105" fill="#bef264" stroke="#ffffff" stroke-width="10"/>
+        <circle cx="640" cy="850" r="70" fill="#4d7c0f" stroke="#ffffff" stroke-width="8"/>
+        <circle cx="685" cy="930" r="36" fill="#94a3b8" stroke="#ffffff" stroke-width="6"/>
+      </svg>
+
+      <!-- Top Logos -->
+      <div class="relative z-10 flex flex-wrap items-start justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-4">
+          <!-- Logo Kabupaten -->
+          <div class="flex flex-col items-center">
+            <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white shadow-lg border-2 border-bum-lime p-1.5 flex items-center justify-center overflow-hidden">
+              <img id="logoKabPreview" src="https://placehold.co/150x150/f8fafc/4d7c0f?text=LOGO+KAB" alt="Logo Kabupaten" class="w-full h-full object-contain" onerror="this.src='https://placehold.co/150x150/f8fafc/4d7c0f?text=KAB'" />
+            </div>
+            <label class="no-print mt-1.5 bg-bum-greenDark hover:bg-bum-green text-white text-[10px] font-semibold px-2.5 py-1 rounded cursor-pointer shadow">
+              Upload Logo Kab
+              <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'logoKab', 'logoKabPreview')" />
+            </label>
+          </div>
+          <!-- Logo BUM Desa -->
+          <div class="flex flex-col items-center">
+            <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white shadow-lg border-2 border-bum-lime p-1.5 flex items-center justify-center overflow-hidden">
+              <img id="logoBumPreview" src="https://placehold.co/150x150/f8fafc/15803d?text=LOGO+BUMDES" alt="Logo BUM Desa" class="w-full h-full object-contain" onerror="this.src='https://placehold.co/150x150/f8fafc/15803d?text=BUMDES'" />
+            </div>
+            <label class="no-print mt-1.5 bg-bum-oliveDark hover:bg-bum-olive text-white text-[10px] font-semibold px-2.5 py-1 rounded cursor-pointer shadow">
+              Upload Logo BUMDes
+              <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'logoBum', 'logoBumPreview')" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Tahun Laporan -->
+        <div class="bg-white/95 backdrop-blur px-4 py-2 rounded-xl shadow border border-slate-200 text-right">
+          <span class="block text-[10px] font-bold uppercase tracking-widest text-bum-oliveDark">Tahun Laporan</span>
+          <input type="text" data-field="cover_tahun" class="font-black text-2xl text-slate-800 text-right w-24 bg-transparent focus:outline-none border-b border-dashed border-slate-300" value="2026" />
+        </div>
+      </div>
+
+      <!-- Center Title -->
+      <div class="relative z-10 my-16 sm:my-24 text-center sm:text-left">
+        <p class="text-xl sm:text-3xl font-medium tracking-[0.35em] text-slate-800 uppercase mb-1">LAPORAN</p>
+        <h2 class="text-5xl sm:text-7xl font-black tracking-tight text-bum-oliveDark drop-shadow-[0_4px_0_#ffffff] leading-none">
+          TAHUNAN
+        </h2>
+        <p class="text-base sm:text-xl font-bold tracking-[0.2em] text-slate-800 mt-3 uppercase">
+          BADAN USAHA MILIK DESA
+        </p>
+        <div class="mt-6 inline-block bg-white/95 border-2 border-bum-green rounded-2xl px-5 py-3 shadow-md w-full max-w-md">
+          <label class="no-print block text-[10px] font-bold uppercase tracking-wider text-bum-greenDark mb-1">Nama BUM Desa</label>
+          <input type="text" data-field="cover_nama_bumdes" class="w-full text-xl sm:text-2xl font-extrabold text-slate-900 bg-transparent focus:outline-none text-center sm:text-left uppercase" placeholder="NAMA BUM DESA" value="BUM DESA CIPTA MANDIRI" />
+        </div>
+      </div>
+
+      <!-- Bottom Location Card -->
+      <div class="relative z-10 bg-white/95 backdrop-blur rounded-2xl p-5 shadow-lg border border-slate-200 max-w-lg">
+        <div class="grid grid-cols-1 gap-2.5 text-sm">
+          <div class="grid grid-cols-3 items-center gap-2">
+            <span class="font-bold text-bum-oliveDark uppercase">Desa</span>
+            <div class="col-span-2 flex items-center gap-1">: <input type="text" data-field="cover_desa" class="doc-input py-1.5 font-semibold" value="Cipta Desa" /></div>
+          </div>
+          <div class="grid grid-cols-3 items-center gap-2">
+            <span class="font-bold text-bum-oliveDark uppercase">Kecamatan</span>
+            <div class="col-span-2 flex items-center gap-1">: <input type="text" data-field="cover_kecamatan" class="doc-input py-1.5 font-semibold" value="Cipta Desa" /></div>
+          </div>
+          <div class="grid grid-cols-3 items-center gap-2">
+            <span class="font-bold text-bum-oliveDark uppercase">Kabupaten</span>
+            <div class="col-span-2 flex items-center gap-1">: <input type="text" data-field="cover_kabupaten" class="doc-input py-1.5 font-semibold" value="Situbondo" /></div>
+          </div>
+          <div class="grid grid-cols-3 items-center gap-2">
+            <span class="font-bold text-bum-oliveDark uppercase">Provinsi</span>
+            <div class="col-span-2 flex items-center gap-1">: <input type="text" data-field="cover_provinsi" class="doc-input py-1.5 font-semibold" value="Jawa Timur" /></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. LEMBAR PERTANGGUNGJAWABAN ==================== -->
+    <section id="sec-pertanggungjawaban" class="a4-page p-6 sm:p-12">
+      <div class="border-b-4 border-bum-green pb-4 mb-6">
+        <span class="text-xs font-bold uppercase tracking-widest text-bum-oliveDark">Halaman Pengesahan</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">LEMBAR PERTANGGUNGJAWABAN<br/>LAPORAN TAHUNAN</h2>
+      </div>
+
+      <textarea data-field="lp_narasi" rows="5" class="doc-input leading-relaxed mb-6">Laporan tahunan beserta laporan keuangan dan informasi lain dalam dokumen ini dibuat sesuai dengan keadaan sebenarnya oleh pelaksana operasional yang ditelaah oleh dewan pengawas dan penasihat dengan membubuhkan tanda tangan di bawah ini.</textarea>
+
+      <div class="grid sm:grid-cols-4 gap-3 mb-10">
+        <div>
+          <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Tempat</label>
+          <input type="text" data-field="lp_tempat" class="doc-input" value="Cipta Desa" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Tanggal</label>
+          <input type="text" data-field="lp_tanggal" class="doc-input" value="31" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Bulan</label>
+          <input type="text" data-field="lp_bulan" class="doc-input" value="Desember" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Tahun</label>
+          <input type="text" data-field="lp_tahun" class="doc-input" value="2026" />
+        </div>
+      </div>
+
+      <div class="space-y-10 text-center">
+        <div>
+          <p class="font-bold text-sm uppercase tracking-wider text-bum-oliveDark mb-14">Pelaksana Operasional</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-10">
+            <div>
+              <input type="text" data-field="lp_dirut" class="doc-input text-center font-bold border-t-0 border-x-0 border-b-2 border-slate-400 rounded-none border-b-sig" value="........................................" />
+              <p class="text-xs font-semibold text-slate-600 mt-1.5">Direktur Utama</p>
+            </div>
+            <div>
+              <input type="text" data-field="lp_direktur" class="doc-input text-center font-bold border-t-0 border-x-0 border-b-2 border-slate-400 rounded-none border-b-sig" value="........................................" />
+              <p class="text-xs font-semibold text-slate-600 mt-1.5">Direktur</p>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <p class="font-bold text-sm uppercase tracking-wider text-bum-oliveDark mb-14">Pengawas</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-10">
+            <div>
+              <input type="text" data-field="lp_ketua_pengawas" class="doc-input text-center font-bold border-t-0 border-x-0 border-b-2 border-slate-400 rounded-none border-b-sig" value="........................................" />
+              <p class="text-xs font-semibold text-slate-600 mt-1.5">Ketua Dewan Pengawas</p>
+            </div>
+            <div>
+              <input type="text" data-field="lp_pengawas" class="doc-input text-center font-bold border-t-0 border-x-0 border-b-2 border-slate-400 rounded-none border-b-sig" value="........................................" />
+              <p class="text-xs font-semibold text-slate-600 mt-1.5">Pengawas</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="max-w-xs mx-auto">
+          <p class="font-bold text-sm uppercase tracking-wider text-bum-oliveDark mb-14">Penasihat</p>
+          <input type="text" data-field="lp_penasihat" class="doc-input text-center font-bold border-t-0 border-x-0 border-b-2 border-slate-400 rounded-none border-b-sig" value="........................................" />
+          <p class="text-xs font-semibold text-slate-600 mt-1.5">Ketua Dewan Penasihat</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. KATA PENGANTAR ==================== -->
+    <section id="sec-pengantar" class="a4-page p-6 sm:p-12">
+      <div class="border-b-4 border-bum-green pb-4 mb-6">
+        <span class="text-xs font-bold uppercase tracking-widest text-bum-oliveDark">Pengantar</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">KATA PENGANTAR</h2>
+      </div>
+
+      <textarea data-field="kp_narasi" rows="12" class="doc-input leading-relaxed mb-10">Dengan mengucap puji syukur kehadirat Tuhan Yang Maha Esa, atas rahmat dan karunia-Nya kami dapat menyusun Laporan Tahunan BUM Desa ini sebagai wujud transparansi dan akuntabilitas pengelolaan usaha desa selama satu tahun buku.
+
+Kami menyampaikan terima kasih yang sebesar-besarnya kepada Pemerintah Desa, Dewan Penasihat, Dewan Pengawas, serta seluruh masyarakat yang telah memberikan dukungan penuh terhadap kemajuan unit-unit usaha BUM Desa. Semoga laporan ini dapat menjadi bahan evaluasi dan pijakan strategis untuk pengembangan BUM Desa yang lebih baik di tahun mendatang.</textarea>
+
+      <div class="flex justify-end">
+        <div class="w-full sm:w-auto text-center">
+          <input type="text" data-field="kp_tempat_tanggal" class="doc-input text-center mb-4 font-medium" value="Cipta Desa, 31 Desember 2026" />
+          <p class="font-bold text-sm uppercase text-bum-oliveDark mb-14">Pelaksana Operasional</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-8 min-w-[260px] sm:min-w-[420px]">
+            <div>
+              <input type="text" data-field="kp_dirut" class="doc-input text-center font-bold border-t-0 border-x-0 border-b-2 border-slate-400 rounded-none border-b-sig" value="........................................" />
+              <p class="text-xs font-semibold text-slate-600 mt-1.5">Direktur Utama</p>
+            </div>
+            <div>
+              <input type="text" data-field="kp_direktur" class="doc-input text-center font-bold border-t-0 border-x-0 border-b-2 border-slate-400 rounded-none border-b-sig" value="........................................" />
+              <p class="text-xs font-semibold text-slate-600 mt-1.5">Direktur</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. DAFTAR ISI ==================== -->
+    <section id="sec-daftarisi" class="a4-page p-6 sm:p-12">
+      <div class="border-b-4 border-bum-green pb-4 mb-6">
+        <span class="text-xs font-bold uppercase tracking-widest text-bum-oliveDark">Navigasi Dokumen</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">DAFTAR ISI</h2>
+      </div>
+      <p class="no-print text-xs text-slate-500 mb-4">Klik judul untuk melompat ke bagian tersebut. Nomor halaman dapat diedit langsung.</p>
+
+      <div class="divide-y divide-dashed divide-slate-300 text-sm">
+        <div class="flex items-center justify-between py-2.5 gap-3">
+          <a href="#sec-cover" class="font-bold text-slate-800 hover:text-bum-greenDark">COVER</a>
+          <input type="text" data-field="toc_cover" class="w-16 text-right doc-input py-1 text-xs font-semibold" value="01" />
+        </div>
+        <div class="flex items-center justify-between py-2.5 gap-3">
+          <a href="#sec-pertanggungjawaban" class="font-semibold text-slate-700 hover:text-bum-greenDark">LEMBAR PERTANGGUNGJAWABAN LAPORAN TAHUNAN</a>
+          <input type="text" data-field="toc_lp" class="w-16 text-right doc-input py-1 text-xs font-semibold" value="02" />
+        </div>
+        <div class="flex items-center justify-between py-2.5 gap-3">
+          <a href="#sec-pengantar" class="font-semibold text-slate-700 hover:text-bum-greenDark">KATA PENGANTAR</a>
+          <input type="text" data-field="toc_kp" class="w-16 text-right doc-input py-1 text-xs font-semibold" value="03" />
+        </div>
+        <div class="flex items-center justify-between py-2.5 gap-3">
+          <a href="#sec-bab1" class="font-bold text-bum-oliveDark hover:text-bum-greenDark">BAB I — IKHTISAR PENCAPAIAN BUM DESA SELAMA SATU TAHUN</a>
+          <input type="text" data-field="toc_b1" class="w-16 text-right doc-input py-1 text-xs font-semibold" value="04" />
+        </div>
+        <div class="flex items-center justify-between py-2.5 gap-3">
+          <a href="#sec-bab2" class="font-bold text-bum-oliveDark hover:text-bum-greenDark">BAB II — LAPORAN MANAJEMEN</a>
+          <input type="text" data-field="toc_b2" class="w-16 text-right doc-input py-1 text-xs font-semibold" value="05" />
+        </div>
+        <div class="flex items-center justify-between py-2.5 gap-3">
+          <a href="#sec-bab3" class="font-bold text-bum-oliveDark hover:text-bum-greenDark">BAB III — PROFIL BUM DESA</a>
+          <input type="text" data-field="toc_b3" class="w-16 text-right doc-input py-1 text-xs font-semibold" value="06" />
+        </div>
+        <div class="flex items-center justify-between py-2.5 gap-3">
+          <a href="#sec-bab4" class="font-bold text-bum-oliveDark hover:text-bum-greenDark">BAB IV — KINERJA BUM DESA</a>
+          <input type="text" data-field="toc_b4" class="w-16 text-right doc-input py-1 text-xs font-semibold" value="07" />
+        </div>
+        <div class="flex items-center justify-between py-2.5 gap-3">
+          <a href="#sec-bab5" class="font-bold text-bum-oliveDark hover:text-bum-greenDark">BAB V — PERMASALAHAN YANG MEMPENGARUHI KEGIATAN USAHA</a>
+          <input type="text" data-field="toc_b5" class="w-16 text-right doc-input py-1 text-xs font-semibold" value="08" />
+        </div>
+        <div class="flex items-center justify-between py-2.5 gap-3">
+          <a href="#sec-bab6" class="font-bold text-bum-oliveDark hover:text-bum-greenDark">BAB VI — POTENSI, PELUANG DAN PROSPEK USAHA</a>
+          <input type="text" data-field="toc_b6" class="w-16 text-right doc-input py-1 text-xs font-semibold" value="09" />
+        </div>
+        <div class="flex items-center justify-between py-2.5 gap-3">
+          <a href="#sec-bab7" class="font-bold text-bum-oliveDark hover:text-bum-greenDark">BAB VII — STRATEGI DAN KEBIJAKAN TAHUN BERIKUTNYA</a>
+          <input type="text" data-field="toc_b7" class="w-16 text-right doc-input py-1 text-xs font-semibold" value="10" />
+        </div>
+        <div class="flex items-center justify-between py-2.5 gap-3">
+          <a href="#sec-bab8" class="font-bold text-bum-oliveDark hover:text-bum-greenDark">BAB VIII — LAPORAN KEUANGAN (LAPORAN LABA RUGI)</a>
+          <input type="text" data-field="toc_b8" class="w-16 text-right doc-input py-1 text-xs font-semibold" value="11" />
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. BAB 1 ==================== -->
+    <section id="sec-bab1" class="a4-page p-6 sm:p-12">
+      <div class="border-b-4 border-bum-green pb-4 mb-6">
+        <span class="inline-block bg-bum-green text-white text-xs font-bold px-3 py-1 rounded-full mb-2">BAB 1</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">IKHTISAR PENCAPAIAN BUM DESA SELAMA SATU TAHUN</h2>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-4 mb-6">
+        <div class="p-4 rounded-xl bg-green-50 border border-green-200">
+          <label class="block text-xs font-bold text-bum-oliveDark uppercase mb-1">Keberhasilan / Stagnasi Usaha</label>
+          <textarea data-field="b1_keberhasilan" rows="2" class="doc-input text-sm" placeholder="Contoh: Seluruh unit usaha tumbuh positif..."></textarea>
+        </div>
+        <div class="p-4 rounded-xl bg-lime-50 border border-lime-200">
+          <label class="block text-xs font-bold text-bum-oliveDark uppercase mb-1">Jumlah & Pertumbuhan Transaksi</label>
+          <textarea data-field="b1_transaksi" rows="2" class="doc-input text-sm" placeholder="Contoh: 1.500 transaksi/tahun (+12%)"></textarea>
+        </div>
+        <div class="p-4 rounded-xl bg-green-50 border border-green-200">
+          <label class="block text-xs font-bold text-bum-oliveDark uppercase mb-1">Jumlah Hasil Usaha</label>
+          <textarea data-field="b1_hasil" rows="2" class="doc-input text-sm" placeholder="Contoh: Rp 45.000.000"></textarea>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+          <label class="block text-xs font-bold text-bum-oliveDark uppercase mb-1">Perkembangan Aset</label>
+          <textarea data-field="b1_aset" rows="2" class="doc-input text-sm" placeholder="Contoh: Rp 250.000.000"></textarea>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+          <label class="block text-xs font-bold text-bum-oliveDark uppercase mb-1">Pajak yang Telah Dibayarkan</label>
+          <textarea data-field="b1_pajak" rows="2" class="doc-input text-sm" placeholder="Contoh: Rp 2.500.000"></textarea>
+        </div>
+        <div class="p-4 rounded-xl bg-lime-50 border border-lime-200">
+          <label class="block text-xs font-bold text-bum-oliveDark uppercase mb-1">Kontribusi ke PADes</label>
+          <textarea data-field="b1_pades" rows="2" class="doc-input text-sm" placeholder="Contoh: Rp 15.000.000"></textarea>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold uppercase text-slate-600 mb-2">Ringkasan Narasi Pencapaian Lainnya</label>
+        <textarea data-field="b1_narasi" rows="9" class="doc-input leading-relaxed" placeholder="Berisi ringkasan penjelasan mengenai capaian-capaian dalam setahun terakhir..."></textarea>
+      </div>
+    </section>
+
+    <!-- ==================== 6. BAB 2 ==================== -->
+    <section id="sec-bab2" class="a4-page p-6 sm:p-12">
+      <div class="border-b-4 border-bum-green pb-4 mb-6">
+        <span class="inline-block bg-bum-green text-white text-xs font-bold px-3 py-1 rounded-full mb-2">BAB 2</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">LAPORAN MANAJEMEN</h2>
+      </div>
+
+      <!-- 2.1 Pelaksana Operasional -->
+      <div class="mb-8">
+        <h3 class="text-base font-extrabold text-bum-oliveDark uppercase tracking-wide mb-3">2.1 Laporan Pelaksana Operasional</h3>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Strategi dan Kebijakan yang Telah Dijalankan</label>
+            <textarea data-field="b2_op_strategi" rows="2" class="doc-input text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Tantangan-Tantangan Usaha</label>
+            <textarea data-field="b2_op_tantangan" rows="2" class="doc-input text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Rencana-Rencana yang Akan Dikerjakan</label>
+            <textarea data-field="b2_op_rencana" rows="2" class="doc-input text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Apresiasi</label>
+            <textarea data-field="b2_op_apresiasi" rows="2" class="doc-input text-sm"></textarea>
+          </div>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-4 mt-5 items-end">
+          <input type="text" data-field="b2_op_tempat" class="doc-input text-sm" value="Cipta Desa, 31 Desember 2026" />
+          <div class="text-center">
+            <p class="text-[11px] font-bold uppercase text-slate-500 mb-10">Atas Nama Pelaksana Operasional</p>
+            <input type="text" data-field="b2_op_nama" class="doc-input text-center font-bold border-t-0 border-x-0 border-b-2 border-slate-400 rounded-none border-b-sig" value="........................................" />
+            <p class="text-xs font-semibold text-slate-600 mt-1">Direktur Utama</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2.2 Pengawasan -->
+      <div class="pt-6 border-t-2 border-dashed border-slate-200">
+        <h3 class="text-base font-extrabold text-bum-oliveDark uppercase tracking-wide mb-3">2.2 Laporan Pengawasan</h3>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">1. Pelaksanaan Tugas Pengawasan</label>
+            <textarea data-field="b2_pw_1" rows="2" class="doc-input text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">2. Penilaian Realisasi Rencana Program Kerja</label>
+            <textarea data-field="b2_pw_2" rows="2" class="doc-input text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">3. Faktor yang Mempengaruhi Kinerja</label>
+            <textarea data-field="b2_pw_3" rows="2" class="doc-input text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">4. Pandangan Atas Rencana Pelaksana Operasional</label>
+            <textarea data-field="b2_pw_4" rows="2" class="doc-input text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">5. Rekomendasi Pengawas</label>
+            <textarea data-field="b2_pw_5" rows="2" class="doc-input text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">6. Apresiasi</label>
+            <textarea data-field="b2_pw_6" rows="2" class="doc-input text-sm"></textarea>
+          </div>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-4 mt-5 items-end">
+          <input type="text" data-field="b2_pw_tempat" class="doc-input text-sm" value="Cipta Desa, 31 Desember 2026" />
+          <div class="text-center">
+            <p class="text-[11px] font-bold uppercase text-slate-500 mb-10">Atas Nama Dewan Pengawas</p>
+            <input type="text" data-field="b2_pw_nama" class="doc-input text-center font-bold border-t-0 border-x-0 border-b-2 border-slate-400 rounded-none border-b-sig" value="........................................" />
+            <p class="text-xs font-semibold text-slate-600 mt-1">Ketua Dewan Pengawas</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 7. BAB 3 ==================== -->
+    <section id="sec-bab3" class="a4-page p-6 sm:p-12">
+      <div class="border-b-4 border-bum-green pb-4 mb-6">
+        <span class="inline-block bg-bum-green text-white text-xs font-bold px-3 py-1 rounded-full mb-2">BAB 3</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">PROFIL BUM DESA</h2>
+      </div>
+
+      <!-- Visi & Misi -->
+      <div class="grid sm:grid-cols-2 gap-4 mb-6">
+        <div class="p-4 rounded-xl bg-green-50 border border-green-200">
+          <label class="block text-xs font-extrabold text-bum-oliveDark uppercase mb-1.5">Visi BUM Desa</label>
+          <textarea data-field="b3_visi" rows="4" class="doc-input text-sm" placeholder="Tuliskan Visi BUM Desa..."></textarea>
+        </div>
+        <div class="p-4 rounded-xl bg-lime-50 border border-lime-200">
+          <label class="block text-xs font-extrabold text-bum-oliveDark uppercase mb-1.5">Misi BUM Desa</label>
+          <textarea data-field="b3_misi" rows="4" class="doc-input text-sm" placeholder="Tuliskan Misi BUM Desa..."></textarea>
+        </div>
+      </div>
+
+      <!-- Bagan / Struktur Organisasi (Upload Opsional) -->
+      <div class="mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <h3 class="text-sm font-extrabold text-bum-oliveDark uppercase">Bagan / Struktur Organisasi</h3>
+          <label class="no-print bg-bum-green hover:bg-bum-greenDark text-white text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">
+            Upload Gambar Bagan
+            <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'baganImg', 'baganPreview')" />
+          </label>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center min-h-[140px]">
+          <img id="baganPreview" src="https://placehold.co/700x240/f8fafc/65a30d?text=Upload+Gambar+Bagan+Struktur+Organisasi+(Opsional)" alt="Bagan Organisasi" class="max-w-full max-h-60 object-contain rounded" />
+        </div>
+      </div>
+
+      <!-- Daftar SDM Dinamis -->
+      <div class="mb-6">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-extrabold text-bum-oliveDark uppercase">Daftar SDM BUM Desa</h3>
+          <button type="button" onclick="addSdmRow()" class="no-print bg-bum-green hover:bg-bum-greenDark text-white text-xs font-bold px-3 py-1.5 rounded-lg">+ Tambah Baris</button>
+        </div>
+        <div class="overflow-x-auto rounded-lg border border-slate-200">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-bum-oliveDark text-white text-xs uppercase">
+              <tr>
+                <th class="px-3 py-2 w-12 text-center">No</th>
+                <th class="px-3 py-2">Nama</th>
+                <th class="px-3 py-2">Jabatan</th>
+                <th class="no-print px-3 py-2 w-14 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="sdmTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Kepemilikan Modal -->
+      <div>
+        <h3 class="text-sm font-extrabold text-bum-oliveDark uppercase mb-2">Kepemilikan Modal</h3>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Penyertaan Modal Awal</label>
+            <textarea data-field="b3_modal_awal" rows="2" class="doc-input text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Penyertaan Modal Desa</label>
+            <textarea data-field="b3_modal_desa" rows="2" class="doc-input text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Penyertaan Modal Masyarakat</label>
+            <textarea data-field="b3_modal_masyarakat" rows="2" class="doc-input text-sm"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 8. BAB 4 ==================== -->
+    <section id="sec-bab4" class="a4-page p-6 sm:p-12">
+      <div class="border-b-4 border-bum-green pb-4 mb-6">
+        <span class="inline-block bg-bum-green text-white text-xs font-bold px-3 py-1 rounded-full mb-2">BAB 4</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">KINERJA BUM DESA</h2>
+      </div>
+
+      <div class="space-y-5">
+        <div>
+          <label class="block text-sm font-bold text-bum-oliveDark uppercase mb-1">4.1 Kondisi Sumber Daya Manusia</label>
+          <textarea data-field="b4_sdm" rows="3" class="doc-input text-sm" placeholder="Uraian kualitas dan kuantitas SDM BUM Desa..."></textarea>
+        </div>
+
+        <!-- Unit Usaha Dinamis -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-sm font-bold text-bum-oliveDark uppercase">4.2 Perkembangan Usaha & Unit Usaha</label>
+            <button type="button" onclick="addUnitRow()" class="no-print bg-bum-green hover:bg-bum-greenDark text-white text-xs font-bold px-3 py-1.5 rounded-lg">+ Tambah Unit</button>
+          </div>
+          <div id="unitListContainer" class="space-y-3"></div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-bum-oliveDark uppercase mb-1">4.3 Progress Kerja Sama Usaha dan Non-Usaha</label>
+          <textarea data-field="b4_kerjasama" rows="3" class="doc-input text-sm" placeholder="Uraian kondisi kerja sama..."></textarea>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-bum-oliveDark uppercase mb-1">4.4 Kondisi Keuangan</label>
+          <textarea data-field="b4_keuangan" rows="4" class="doc-input text-sm" placeholder="Uraian permodalan, utang, piutang, hasil usaha, dan perkembangan aset..."></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 9. BAB 5 ==================== -->
+    <section id="sec-bab5" class="a4-page p-6 sm:p-12">
+      <div class="border-b-4 border-bum-green pb-4 mb-6">
+        <span class="inline-block bg-bum-green text-white text-xs font-bold px-3 py-1 rounded-full mb-2">BAB 5</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">PERMASALAHAN YANG MEMPENGARUHI KEGIATAN USAHA</h2>
+      </div>
+
+      <div class="flex justify-end mb-2">
+        <button type="button" onclick="addDynamicRow('masalah')" class="no-print bg-bum-green hover:bg-bum-greenDark text-white text-xs font-bold px-3 py-1.5 rounded-lg">+ Tambah Baris</button>
+      </div>
+      <div class="overflow-x-auto rounded-lg border border-slate-200 mb-6">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-bum-oliveDark text-white text-xs uppercase">
+            <tr>
+              <th class="px-3 py-2.5 w-12 text-center">No</th>
+              <th class="px-3 py-2.5">Masalah</th>
+              <th class="px-3 py-2.5">Kondisi Harapan</th>
+              <th class="px-3 py-2.5">Strategi</th>
+              <th class="no-print px-3 py-2.5 w-14 text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="masalahTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+        </table>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Narasi Tambahan</label>
+        <textarea data-field="b5_narasi" rows="5" class="doc-input text-sm leading-relaxed" placeholder="Uraian tambahan mengenai permasalahan dan strategi penyelesaiannya..."></textarea>
+      </div>
+    </section>
+
+    <!-- ==================== 10. BAB 6 ==================== -->
+    <section id="sec-bab6" class="a4-page p-6 sm:p-12">
+      <div class="border-b-4 border-bum-green pb-4 mb-6">
+        <span class="inline-block bg-bum-green text-white text-xs font-bold px-3 py-1 rounded-full mb-2">BAB 6</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">POTENSI, PELUANG DAN PROSPEK USAHA</h2>
+      </div>
+
+      <!-- Potensi -->
+      <div class="mb-7">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-extrabold text-bum-oliveDark uppercase">6.1 Potensi</h3>
+          <button type="button" onclick="addDynamicRow('potensi')" class="no-print bg-bum-green text-white text-xs font-bold px-3 py-1 rounded-lg">+ Tambah</button>
+        </div>
+        <div class="overflow-x-auto rounded-lg border border-slate-200">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-bum-oliveDark text-white text-xs uppercase">
+              <tr>
+                <th class="px-3 py-2 w-10 text-center">No</th>
+                <th class="px-3 py-2">Uraian Potensi</th>
+                <th class="px-3 py-2">Kondisi Harapan</th>
+                <th class="px-3 py-2">Strategi Memanfaatkan</th>
+                <th class="no-print px-3 py-2 w-12 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="potensiTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Peluang -->
+      <div class="mb-7">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-extrabold text-bum-oliveDark uppercase">6.2 Peluang</h3>
+          <button type="button" onclick="addDynamicRow('peluang')" class="no-print bg-bum-green text-white text-xs font-bold px-3 py-1 rounded-lg">+ Tambah</button>
+        </div>
+        <div class="overflow-x-auto rounded-lg border border-slate-200">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-bum-oliveDark text-white text-xs uppercase">
+              <tr>
+                <th class="px-3 py-2 w-10 text-center">No</th>
+                <th class="px-3 py-2">Uraian Peluang</th>
+                <th class="px-3 py-2">Kondisi Harapan</th>
+                <th class="px-3 py-2">Strategi Memanfaatkan</th>
+                <th class="no-print px-3 py-2 w-12 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="peluangTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Prospek Usaha -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-extrabold text-bum-oliveDark uppercase">6.3 Prospek Usaha</h3>
+          <button type="button" onclick="addDynamicRow('prospek')" class="no-print bg-bum-green text-white text-xs font-bold px-3 py-1 rounded-lg">+ Tambah</button>
+        </div>
+        <div class="overflow-x-auto rounded-lg border border-slate-200">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-bum-oliveDark text-white text-xs uppercase">
+              <tr>
+                <th class="px-3 py-2 w-10 text-center">No</th>
+                <th class="px-3 py-2">Uraian Prospek Usaha</th>
+                <th class="px-3 py-2">Kondisi Harapan</th>
+                <th class="px-3 py-2">Strategi Memanfaatkan</th>
+                <th class="no-print px-3 py-2 w-12 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="prospekTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 11. BAB 7 ==================== -->
+    <section id="sec-bab7" class="a4-page p-6 sm:p-12">
+      <div class="border-b-4 border-bum-green pb-4 mb-6">
+        <span class="inline-block bg-bum-green text-white text-xs font-bold px-3 py-1 rounded-full mb-2">BAB 7</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">STRATEGI DAN KEBIJAKAN TAHUN BERIKUTNYA</h2>
+      </div>
+      <p class="text-sm text-slate-500 mb-3">Uraian mengenai strategi dan kebijakan yang dihasilkan dari telaah terhadap permasalahan yang mempengaruhi kegiatan usaha, potensi, peluang, dan prospek usaha.</p>
+      <textarea data-field="b7_narasi" rows="16" class="doc-input leading-relaxed" placeholder="Tuliskan strategi dan kebijakan BUM Desa untuk tahun berikutnya..."></textarea>
+    </section>
+
+    <!-- ==================== 12. BAB 8: LAPORAN KEUANGAN ==================== -->
+    <section id="sec-bab8" class="a4-page p-6 sm:p-12">
+      <div class="border-b-4 border-bum-green pb-4 mb-6 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <span class="inline-block bg-bum-green text-white text-xs font-bold px-3 py-1 rounded-full mb-2">BAB 8</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">LAPORAN KEUANGAN — LAPORAN LABA RUGI</h2>
+        </div>
+        <span class="text-xs font-semibold text-slate-500">Dalam Rupiah (Rp) • Otomatis</span>
+      </div>
+
+      <div class="overflow-x-auto rounded-lg border border-slate-300">
+        <table class="w-full text-sm">
+          <thead class="bg-bum-oliveDark text-white text-xs uppercase">
+            <tr>
+              <th class="px-3 py-3 text-left w-24">AKUN</th>
+              <th class="px-3 py-3 text-left">URAIAN</th>
+              <th class="px-3 py-3 text-right w-52">JUMLAH (Rp)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 bg-white">
+            <!-- 4. PENDAPATAN -->
+            <tr class="bg-green-50 font-bold text-bum-oliveDark"><td class="px-3 py-2">4.0.00</td><td class="px-3 py-2" colspan="2">PENDAPATAN</td></tr>
+            <tr class="bg-slate-50 font-semibold"><td class="px-3 py-2">4.1.00</td><td class="px-3 py-2" colspan="2">PENDAPATAN USAHA</td></tr>
+            <tr>
+              <td class="px-3 py-2 text-slate-600">4.0.01</td>
+              <td class="px-3 py-2">Pendapatan</td>
+              <td class="px-3 py-1.5 text-right"><input type="number" data-fin="f_4001" class="doc-input text-right py-1 font-medium" value="0" /></td>
+            </tr>
+            <tr class="bg-lime-100 font-bold">
+              <td class="px-3 py-2"></td>
+              <td class="px-3 py-2">TOTAL PENDAPATAN</td>
+              <td class="px-3 py-2 text-right" id="tot_pendapatan">Rp 0</td>
+            </tr>
+
+            <!-- 5. HARGA POKOK PENJUALAN -->
+            <tr class="bg-green-50 font-bold text-bum-oliveDark"><td class="px-3 py-2">5.0.00</td><td class="px-3 py-2" colspan="2">HARGA POKOK PENJUALAN</td></tr>
+            <tr>
+              <td class="px-3 py-2 text-slate-600">5.1.01</td>
+              <td class="px-3 py-2">HPP</td>
+              <td class="px-3 py-1.5 text-right"><input type="number" data-fin="f_5101" class="doc-input text-right py-1 font-medium" value="0" /></td>
+            </tr>
+            <tr>
+              <td class="px-3 py-2 text-slate-600">5.2.02</td>
+              <td class="px-3 py-2">Harga Pokok Barang Dagang</td>
+              <td class="px-3 py-1.5 text-right"><input type="number" data-fin="f_5202" class="doc-input text-right py-1 font-medium" value="0" /></td>
+            </tr>
+            <tr>
+              <td class="px-3 py-2 text-slate-600">5.0.00</td>
+              <td class="px-3 py-2">Pembelian</td>
+              <td class="px-3 py-1.5 text-right"><input type="number" data-fin="f_5000_beli" class="doc-input text-right py-1 font-medium" value="0" /></td>
+            </tr>
+            <tr class="bg-lime-100 font-bold">
+              <td class="px-3 py-2"></td>
+              <td class="px-3 py-2">TOTAL HPP</td>
+              <td class="px-3 py-2 text-right" id="tot_hpp">Rp 0</td>
+            </tr>
+            <tr class="bg-green-200/80 font-extrabold text-slate-900">
+              <td class="px-3 py-2.5"></td>
+              <td class="px-3 py-2.5">LABA KOTOR</td>
+              <td class="px-3 py-2.5 text-right" id="tot_laba_kotor">Rp 0</td>
+            </tr>
+
+            <!-- 6. BIAYA -->
+            <tr class="bg-green-50 font-bold text-bum-oliveDark"><td class="px-3 py-2">6.0.00</td><td class="px-3 py-2" colspan="2">BIAYA</td></tr>
+            <tr>
+              <td class="px-3 py-2 text-slate-600">6.1.01</td>
+              <td class="px-3 py-2">Biaya Umum dan Administrasi</td>
+              <td class="px-3 py-1.5 text-right"><input type="number" data-fin="f_6101" class="doc-input text-right py-1 font-medium" value="0" /></td>
+            </tr>
+            <tr class="bg-lime-100 font-bold">
+              <td class="px-3 py-2"></td>
+              <td class="px-3 py-2">TOTAL BIAYA</td>
+              <td class="px-3 py-2 text-right" id="tot_biaya">Rp 0</td>
+            </tr>
+            <tr class="bg-green-200/80 font-extrabold text-slate-900">
+              <td class="px-3 py-2.5"></td>
+              <td class="px-3 py-2.5">TOTAL PENDAPATAN USAHA / LABA USAHA</td>
+              <td class="px-3 py-2.5 text-right" id="tot_pendapatan_usaha">Rp 0</td>
+            </tr>
+
+            <!-- 7. PENDAPATAN LAINNYA -->
+            <tr class="bg-green-50 font-bold text-bum-oliveDark"><td class="px-3 py-2">7.0.00</td><td class="px-3 py-2" colspan="2">PENDAPATAN LAINNYA</td></tr>
+            <tr>
+              <td class="px-3 py-2 text-slate-600">7.1.01</td>
+              <td class="px-3 py-2">Pendapatan Lainnya</td>
+              <td class="px-3 py-1.5 text-right"><input type="number" data-fin="f_7101" class="doc-input text-right py-1 font-medium" value="0" /></td>
+            </tr>
+            <tr class="bg-lime-100 font-bold">
+              <td class="px-3 py-2"></td>
+              <td class="px-3 py-2">TOTAL PENDAPATAN LAINNYA</td>
+              <td class="px-3 py-2 text-right" id="tot_pend_lain">Rp 0</td>
+            </tr>
+
+            <!-- BIAYA LAINNYA -->
+            <tr class="bg-green-50 font-bold text-bum-oliveDark"><td class="px-3 py-2"></td><td class="px-3 py-2" colspan="2">BIAYA LAINNYA</td></tr>
+            <tr>
+              <td class="px-3 py-2 text-slate-600"></td>
+              <td class="px-3 py-2">Biaya Diluar Usaha</td>
+              <td class="px-3 py-1.5 text-right"><input type="number" data-fin="f_biaya_lain" class="doc-input text-right py-1 font-medium" value="0" /></td>
+            </tr>
+            <tr class="bg-lime-100 font-bold">
+              <td class="px-3 py-2"></td>
+              <td class="px-3 py-2">TOTAL BIAYA LAINNYA</td>
+              <td class="px-3 py-2 text-right" id="tot_biaya_lain">Rp 0</td>
+            </tr>
+            <tr class="bg-green-200/80 font-extrabold text-slate-900">
+              <td class="px-3 py-2.5"></td>
+              <td class="px-3 py-2.5">TOTAL PENDAPATAN DILUAR USAHA</td>
+              <td class="px-3 py-2.5 text-right" id="tot_pend_diluar">Rp 0</td>
+            </tr>
+
+            <!-- LABA / (RUGI) BERSIH -->
+            <tr class="bg-bum-green text-white font-black text-base">
+              <td class="px-3 py-3.5"></td>
+              <td class="px-3 py-3.5 uppercase">LABA / (RUGI) BERSIH</td>
+              <td class="px-3 py-3.5 text-right" id="tot_laba_bersih">Rp 0</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="resetModal" class="no-print fixed inset-0 z-50 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6">
+      <h3 class="text-lg font-extrabold text-slate-900 mb-2">Reset Semua Data?</h3>
+      <p class="text-sm text-slate-600 mb-5">Seluruh isian yang tersimpan di browser akan dikembalikan ke template awal.</p>
+      <div class="flex gap-2 justify-end">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
+        <button onclick="confirmReset()" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-bold">Ya, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="no-print bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-xl shadow-xl flex items-center gap-2">
+    <span class="w-2.5 h-2.5 rounded-full bg-bum-lime"></span>
+    <span id="toastMsg">Tersimpan</span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'bumdes_laporan_tahunan_scroll_v2';
+
+    const DEFAULT_SDM = [
+      { nama: '', jabatan: 'Penasihat' },
+      { nama: '', jabatan: 'Pengawas' },
+      { nama: '', jabatan: 'Direktur' },
+      { nama: '', jabatan: 'Sekretaris' },
+      { nama: '', jabatan: 'Bendahara' },
+      { nama: '', jabatan: 'Manager Usaha A' },
+      { nama: '', jabatan: 'Pegawai Usaha A' },
+      { nama: '', jabatan: 'Manager Usaha B' },
+      { nama: '', jabatan: 'Pegawai Usaha B' }
+    ];
+
+    const DEFAULT_UNITS = [
+      { nama: 'Unit Usaha A', uraian: '' },
+      { nama: 'Unit Usaha B', uraian: '' },
+      { nama: 'Unit Usaha C', uraian: '' }
+    ];
+
+    let appState = {
+      fields: {},
+      fin: {},
+      images: { logoKab: '', logoBum: '', baganImg: '' },
+      sdm: JSON.parse(JSON.stringify(DEFAULT_SDM)),
+      units: JSON.parse(JSON.stringify(DEFAULT_UNITS)),
+      masalah: [{ col1: '', col2: '', col3: '' }],
+      potensi: [{ col1: '', col2: '', col3: '' }],
+      peluang: [{ col1: '', col2: '', col3: '' }],
+      prospek: [{ col1: '', col2: '', col3: '' }]
+    };
+
+    function formatRupiah(num) {
+      const n = Number(num) || 0;
+      return 'Rp ' + n.toLocaleString('id-ID');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    // Mobile sidebar
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+    });
+    document.getElementById('closeSidebarBtn').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+    });
+    document.querySelectorAll('.nav-link').forEach(link => {
+      link.addEventListener('click', () => {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+      });
+    });
+
+    // Save & Load
+    function saveState(notify = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        const now = new Date();
+        document.getElementById('saveStatus').textContent =
+          'Tersimpan ' + now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        if (notify) showToast('Semua perubahan tersimpan');
+      } catch (e) {
+        console.warn('Save error:', e);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = Object.assign(appState, parsed);
+          if (!appState.images) appState.images = { logoKab: '', logoBum: '', baganImg: '' };
+        }
+      } catch (e) {
+        console.warn('Load error:', e);
+      }
+
+      document.querySelectorAll('[data-field]').forEach(el => {
+        const k = el.dataset.field;
+        if (appState.fields[k] !== undefined) el.value = appState.fields[k];
+      });
+
+      document.querySelectorAll('[data-fin]').forEach(el => {
+        const k = el.dataset.fin;
+        if (appState.fin[k] !== undefined) el.value = appState.fin[k];
+      });
+
+      if (appState.images.logoKab) document.getElementById('logoKabPreview').src = appState.images.logoKab;
+      if (appState.images.logoBum) document.getElementById('logoBumPreview').src = appState.images.logoBum;
+      if (appState.images.baganImg) document.getElementById('baganPreview').src = appState.images.baganImg;
+
+      renderSdmTable();
+      renderUnitList();
+      renderDynamicTable('masalah');
+      renderDynamicTable('potensi');
+      renderDynamicTable('peluang');
+      renderDynamicTable('prospek');
+      recalcFinance();
+    }
+
+    // Bind input events
+    document.querySelectorAll('[data-field]').forEach(el => {
+      el.addEventListener('input', () => {
+        appState.fields[el.dataset.field] = el.value;
+        saveState();
+      });
+    });
+
+    document.querySelectorAll('[data-fin]').forEach(el => {
+      el.addEventListener('input', () => {
+        appState.fin[el.dataset.fin] = Number(el.value) || 0;
+        recalcFinance();
+        saveState();
+      });
+    });
+
+    // Image uploads
+    function handleImageUpload(e, stateKey, previewId) {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        showToast('Ukuran gambar maksimal 2MB');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        appState.images[stateKey] = reader.result;
+        document.getElementById(previewId).src = reader.result;
+        saveState();
+        showToast('Gambar berhasil diunggah');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Finance calculation
+    function recalcFinance() {
+      const v = k => Number(appState.fin[k]) || 0;
+      const totPendapatan = v('f_4001');
+      const totHpp = v('f_5101') + v('f_5202') + v('f_5000_beli');
+      const labaKotor = totPendapatan - totHpp;
+      const totBiaya = v('f_6101');
+      const labaUsaha = labaKotor - totBiaya;
+      const totPendLain = v('f_7101');
+      const totBiayaLain = v('f_biaya_lain');
+      const totPendDiluar = totPendLain - totBiayaLain;
+      const labaBersih = labaUsaha + totPendDiluar;
+
+      document.getElementById('tot_pendapatan').textContent = formatRupiah(totPendapatan);
+      document.getElementById('tot_hpp').textContent = formatRupiah(totHpp);
+      document.getElementById('tot_laba_kotor').textContent = formatRupiah(labaKotor);
+      document.getElementById('tot_biaya').textContent = formatRupiah(totBiaya);
+      document.getElementById('tot_pendapatan_usaha').textContent = formatRupiah(labaUsaha);
+      document.getElementById('tot_pend_lain').textContent = formatRupiah(totPendLain);
+      document.getElementById('tot_biaya_lain').textContent = formatRupiah(totBiayaLain);
+      document.getElementById('tot_pend_diluar').textContent = formatRupiah(totPendDiluar);
+      document.getElementById('tot_laba_bersih').textContent = formatRupiah(labaBersih);
+    }
+
+    // SDM Table
+    function renderSdmTable() {
+      const tbody = document.getElementById('sdmTableBody');
+      tbody.innerHTML = '';
+      appState.sdm.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="px-3 py-2 text-center font-semibold text-slate-500">${idx + 1}</td>
+          <td class="px-3 py-1.5"><input type="text" value="${escapeHtml(row.nama)}" oninput="updateSdm(${idx}, 'nama', this.value)" class="doc-input py-1 text-sm" placeholder="Nama lengkap" /></td>
+          <td class="px-3 py-1.5"><input type="text" value="${escapeHtml(row.jabatan)}" oninput="updateSdm(${idx}, 'jabatan', this.value)" class="doc-input py-1 text-sm" placeholder="Jabatan" /></td>
+          <td class="no-print px-3 py-1.5 text-center"><button type="button" onclick="removeSdmRow(${idx})" class="text-red-500 hover:bg-red-50 px-2 py-1 rounded">✕</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+    function updateSdm(i, k, v) { appState.sdm[i][k] = v; saveState(); }
+    function addSdmRow() { appState.sdm.push({ nama: '', jabatan: '' }); renderSdmTable(); saveState(); }
+    function removeSdmRow(i) {
+      if (appState.sdm.length <= 1) return;
+      appState.sdm.splice(i, 1); renderSdmTable(); saveState();
+    }
+
+    // Unit Usaha list (BAB 4)
+    function renderUnitList() {
+      const box = document.getElementById('unitListContainer');
+      box.innerHTML = '';
+      appState.units.forEach((u, idx) => {
+        const div = document.createElement('div');
+        div.className = 'p-3 rounded-lg bg-slate-50 border border-slate-200';
+        div.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <input type="text" value="${escapeHtml(u.nama)}" oninput="updateUnit(${idx}, 'nama', this.value)" class="doc-input py-1 font-bold text-sm" placeholder="Nama Unit Usaha" />
+            <button type="button" onclick="removeUnitRow(${idx})" class="no-print text-red-500 hover:bg-red-50 px-2 py-1 rounded text-xs font-bold">Hapus</button>
+          </div>
+          <textarea rows="2" oninput="updateUnit(${idx}, 'uraian', this.value)" class="doc-input text-sm" placeholder="Uraian perkembangan unit usaha...">${escapeHtml(u.uraian)}</textarea>
+        `;
+        box.appendChild(div);
+      });
+    }
+    function updateUnit(i, k, v) { appState.units[i][k] = v; saveState(); }
+    function addUnitRow() { appState.units.push({ nama: 'Unit Usaha Baru', uraian: '' }); renderUnitList(); saveState(); }
+    function removeUnitRow(i) {
+      if (appState.units.length <= 1) return;
+      appState.units.splice(i, 1); renderUnitList(); saveState();
+    }
+
+    // Dynamic Tables (masalah, potensi, peluang, prospek)
+    function renderDynamicTable(type) {
+      const tbody = document.getElementById(type + 'TableBody');
+      tbody.innerHTML = '';
+      appState[type].forEach((row, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="px-3 py-2 text-center font-semibold text-slate-500 align-top">${idx + 1}</td>
+          <td class="px-3 py-1.5 align-top"><textarea rows="2" oninput="updateDynamic('${type}', ${idx}, 'col1', this.value)" class="doc-input text-sm py-1" placeholder="Uraian...">${escapeHtml(row.col1)}</textarea></td>
+          <td class="px-3 py-1.5 align-top"><textarea rows="2" oninput="updateDynamic('${type}', ${idx}, 'col2', this.value)" class="doc-input text-sm py-1" placeholder="Kondisi harapan...">${escapeHtml(row.col2)}</textarea></td>
+          <td class="px-3 py-1.5 align-top"><textarea rows="2" oninput="updateDynamic('${type}', ${idx}, 'col3', this.value)" class="doc-input text-sm py-1" placeholder="Strategi...">${escapeHtml(row.col3)}</textarea></td>
+          <td class="no-print px-3 py-1.5 text-center align-top"><button type="button" onclick="removeDynamicRow('${type}', ${idx})" class="text-red-500 hover:bg-red-50 px-2 py-1 rounded">✕</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+    function updateDynamic(type, i, k, v) { appState[type][i][k] = v; saveState(); }
+    function addDynamicRow(type) { appState[type].push({ col1: '', col2: '', col3: '' }); renderDynamicTable(type); saveState(); }
+    function removeDynamicRow(type, i) {
+      if (appState[type].length <= 1) return;
+      appState[type].splice(i, 1); renderDynamicTable(type); saveState();
+    }
+
+    // Export / Import JSON
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `laporan-tahunan-bumdes-${appState.fields.cover_tahun || '2026'}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('File JSON berhasil diekspor');
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          appState = Object.assign(appState, parsed);
+          saveState();
+          loadState();
+          showToast('File JSON berhasil diimpor');
+        } catch (err) {
+          showToast('Format JSON tidak valid');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Reset Modal
+    function openResetModal() {
+      const m = document.getElementById('resetModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeResetModal() {
+      const m = document.getElementById('resetModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function confirmReset() {
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
+
+    window.addEventListener('DOMContentLoaded', loadState);
+  </script>
+</body>
+</html>
