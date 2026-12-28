@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analisa Usaha & Studi Kelayakan Usaha (SKU)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* Styling khusus saat dicetak / simpan PDF */
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                font-size: 11pt;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .print-card {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
+                margin-bottom: 1rem !important;
+            }
+            .tab-content {
+                display: none !important;
+            }
+            .tab-content.active-print {
+                display: block !important;
+            }
+            input, textarea, select {
+                border: none !important;
+                background: transparent !important;
+                padding: 2px 0 !important;
+                resize: none !important;
+                -webkit-appearance: none;
+                appearance: none;
+                color: #0f172a !important;
+            }
+            .print-table th, .print-table td {
+                border: 1px solid #cbd5e1 !important;
+                padding: 6px 8px !important;
+            }
+            @page {
+                margin: 1.5cm;
+                size: A4 portrait;
+            }
+        }
+        .print-only {
+            display: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Notifikasi Toast (pengganti alert) -->
+    <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium">
+            <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
+            <span id="toast-message">Berhasil disimpan</span>
+        </div>
+    </div>
+
+    <!-- Header Utama -->
+    <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-4 gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                        <i class="fa-solid fa-chart-line text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Analisa & Kelayakan Usaha</h1>
+                        <p class="text-xs sm:text-sm text-slate-500">Kalkulator finansial real-time & template dokumen SKU siap cetak</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="resetDefaultData()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 text-xs sm:text-sm font-medium transition flex items-center gap-2">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span>Reset Contoh</span>
+                    </button>
+                    <button type="button" onclick="printActiveTab()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-print"></i>
+                        <span>Cetak / Simpan PDF</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigasi Tab -->
+            <nav class="flex space-x-2 -mb-px overflow-x-auto" aria-label="Tabs">
+                <button id="tab-btn-calc" onclick="switchTab('calc')" class="tab-btn whitespace-nowrap px-4 py-3 border-b-2 font-semibold text-sm flex items-center gap-2 border-indigo-600 text-indigo-600 transition">
+                    <i class="fa-solid fa-calculator"></i>
+                    <span>1. Kalkulator Analisa Usaha</span>
+                </button>
+                <button id="tab-btn-sku" onclick="switchTab('sku')" class="tab-btn whitespace-nowrap px-4 py-3 border-b-2 font-semibold text-sm flex items-center gap-2 border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300 transition">
+                    <i class="fa-solid fa-file-contract"></i>
+                    <span>2. Template Studi Kelayakan Usaha (SKU)</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ======================================================= -->
+        <!-- TAB 1: KALKULATOR ANALISA USAHA                         -->
+        <!-- ======================================================= -->
+        <section id="tab-calc" class="tab-content active-print space-y-6">
+
+            <!-- Header Khusus Cetak Tab 1 -->
+            <div class="print-only border-b-2 border-slate-800 pb-4 mb-6">
+                <h1 class="text-2xl font-bold text-slate-900">LAPORAN ANALISA USAHA</h1>
+                <p class="text-sm text-slate-600 mt-1">Dicetak pada: <span id="print-date-calc"></span></p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <!-- Kolom Kiri: Form Input (8 Kolom di Desktop) -->
+                <div class="lg:col-span-8 space-y-6">
+
+                    <!-- 1. Asumsi Dasar Usaha -->
+                    <div class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                        <div class="flex items-center gap-2.5 mb-4">
+                            <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">1</span>
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900">Asumsi Dasar Usaha</h2>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5">Nama Usaha</label>
+                                <input type="text" id="namaUsaha" oninput="syncNamaUsaha(this.value)" placeholder="Contoh: Kedai Kopi Senja" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm font-medium">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5">Harga Jual per Unit (Rp)</label>
+                                <input type="number" id="hargaJual" min="0" step="500" oninput="calculateAll()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm font-medium">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5">Target / Hari (Unit)</label>
+                                    <input type="number" id="targetHarian" min="0" oninput="calculateAll()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm font-medium">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5">Hari Kerja / Bulan</label>
+                                    <input type="number" id="hariKerja" min="1" max="31" oninput="calculateAll()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm font-medium">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-sm">
+                            <span class="text-slate-600 font-medium">Estimasi Volume Penjualan per Bulan:</span>
+                            <span class="font-bold text-indigo-700"><span id="totalUnitBulan">0</span> unit / bulan</span>
+                        </div>
+                    </div>
+
+                    <!-- 2. Tabel Biaya Investasi Awal -->
+                    <div class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">2</span>
+                                <div>
+                                    <h2 class="text-base sm:text-lg font-bold text-slate-900">Biaya Investasi Awal</h2>
+                                    <p class="text-xs text-slate-500">Pengeluaran satu kali di awal (peralatan, renovasi, deposit sewa)</p>
+                                </div>
+                            </div>
+                            <button type="button" onclick="addInvestasiRow()" class="no-print px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-plus"></i> Tambah Baris
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm print-table">
+                                <thead>
+                                    <tr class="border-b border-slate-200 text-left text-xs font-semibold text-slate-500 uppercase">
+                                        <th class="py-2 pr-2 min-w-[160px]">Komponen</th>
+                                        <th class="py-2 px-2 w-20 text-center">Jumlah</th>
+                                        <th class="py-2 px-2 w-36">Harga Satuan (Rp)</th>
+                                        <th class="py-2 px-2 w-36 text-right">Total (Rp)</th>
+                                        <th class="py-2 pl-2 w-10 no-print"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="investasi-tbody" class="divide-y divide-slate-100"></tbody>
+                                <tfoot>
+                                    <tr class="border-t-2 border-slate-200 bg-slate-50">
+                                        <td colspan="3" class="py-2.5 px-2 font-bold text-slate-800 text-right">Total Investasi Awal</td>
+                                        <td id="subtotal-investasi" class="py-2.5 px-2 font-bold text-indigo-700 text-right">Rp 0</td>
+                                        <td class="no-print"></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 3. Tabel Biaya Tetap per Bulan -->
+                    <div class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">3</span>
+                                <div>
+                                    <h2 class="text-base sm:text-lg font-bold text-slate-900">Biaya Tetap per Bulan (Fixed Cost)</h2>
+                                    <p class="text-xs text-slate-500">Biaya yang nilainya tetap meski penjualan naik/turun</p>
+                                </div>
+                            </div>
+                            <button type="button" onclick="addTetapRow()" class="no-print px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-plus"></i> Tambah Baris
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm print-table">
+                                <thead>
+                                    <tr class="border-b border-slate-200 text-left text-xs font-semibold text-slate-500 uppercase">
+                                        <th class="py-2 pr-2 min-w-[200px]">Komponen Biaya Tetap</th>
+                                        <th class="py-2 px-2 w-44 text-right">Nominal / Bulan (Rp)</th>
+                                        <th class="py-2 pl-2 w-10 no-print"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tetap-tbody" class="divide-y divide-slate-100"></tbody>
+                                <tfoot>
+                                    <tr class="border-t-2 border-slate-200 bg-slate-50">
+                                        <td class="py-2.5 px-2 font-bold text-slate-800 text-right">Total Biaya Tetap / Bulan</td>
+                                        <td id="subtotal-tetap" class="py-2.5 px-2 font-bold text-slate-900 text-right">Rp 0</td>
+                                        <td class="no-print"></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 4. Tabel Biaya Variabel -->
+                    <div class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">4</span>
+                                <div>
+                                    <h2 class="text-base sm:text-lg font-bold text-slate-900">Biaya Variabel (Variable Cost)</h2>
+                                    <p class="text-xs text-slate-500">Pilih basis perhitungan per Unit atau langsung per Bulan</p>
+                                </div>
+                            </div>
+                            <button type="button" onclick="addVariabelRow()" class="no-print px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-plus"></i> Tambah Baris
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm print-table">
+                                <thead>
+                                    <tr class="border-b border-slate-200 text-left text-xs font-semibold text-slate-500 uppercase">
+                                        <th class="py-2 pr-2 min-w-[160px]">Komponen</th>
+                                        <th class="py-2 px-2 w-32">Basis</th>
+                                        <th class="py-2 px-2 w-36">Nominal (Rp)</th>
+                                        <th class="py-2 px-2 w-36 text-right">Total / Bulan</th>
+                                        <th class="py-2 pl-2 w-10 no-print"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="variabel-tbody" class="divide-y divide-slate-100"></tbody>
+                                <tfoot>
+                                    <tr class="border-t-2 border-slate-200 bg-slate-50">
+                                        <td colspan="3" class="py-2.5 px-2 font-bold text-slate-800 text-right">Total Biaya Variabel / Bulan</td>
+                                        <td id="subtotal-variabel" class="py-2.5 px-2 font-bold text-slate-900 text-right">Rp 0</td>
+                                        <td class="no-print"></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Kolom Kanan: Panel Ringkasan & Indikator Cepat (4 Kolom di Desktop) -->
+                <div class="lg:col-span-4 space-y-4 lg:sticky lg:top-28">
+                    <div class="print-card bg-slate-900 text-white rounded-2xl shadow-lg p-5 sm:p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-base font-bold flex items-center gap-2">
+                                <i class="fa-solid fa-gauge-high text-emerald-400"></i>
+                                Ringkasan & Indikator Cepat
+                            </h2>
+                            <span id="status-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                Untung
+                            </span>
+                        </div>
+
+                        <div class="space-y-3 text-sm">
+                            <div class="flex justify-between items-center py-2 border-b border-slate-800">
+                                <span class="text-slate-400">Total Investasi Awal</span>
+                                <span id="res-investasi" class="font-semibold text-white">Rp 0</span>
+                            </div>
+                            <div class="flex justify-between items-center py-2 border-b border-slate-800">
+                                <span class="text-slate-400">Omzet / Bulan</span>
+                                <span id="res-omzet" class="font-semibold text-emerald-400">Rp 0</span>
+                            </div>
+                            <div class="flex justify-between items-center py-2 border-b border-slate-800">
+                                <span class="text-slate-400">Total Biaya Ops / Bulan</span>
+                                <span id="res-biaya-ops" class="font-semibold text-rose-300">Rp 0</span>
+                            </div>
+                            <div class="flex justify-between items-center py-3 px-3.5 rounded-xl bg-slate-800/80 border border-slate-700">
+                                <span class="font-semibold text-slate-200">Laba Bersih / Bulan</span>
+                                <span id="res-laba" class="text-lg font-extrabold text-emerald-400">Rp 0</span>
+                            </div>
+                        </div>
+
+                        <!-- Metrik Utama -->
+                        <div class="grid grid-cols-1 gap-3 mt-4">
+                            <div class="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700/80 flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs text-slate-400">Margin Keuntungan Bersih</p>
+                                    <p class="text-[11px] text-slate-500">Laba Bersih ÷ Omzet</p>
+                                </div>
+                                <span id="res-margin" class="text-lg font-bold text-indigo-300">0%</span>
+                            </div>
+
+                            <div class="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700/80 flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs text-slate-400">Break-Even Point (BEP)</p>
+                                    <p class="text-[11px] text-slate-500">Minimal terjual agar impas</p>
+                                </div>
+                                <span id="res-bep" class="text-lg font-bold text-amber-300">0 unit</span>
+                            </div>
+
+                            <div class="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700/80 flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs text-slate-400">Estimasi Balik Modal</p>
+                                    <p class="text-[11px] text-slate-500">Payback Period</p>
+                                </div>
+                                <span id="res-payback" class="text-lg font-bold text-emerald-300">0 bulan</span>
+                            </div>
+                        </div>
+
+                        <p id="res-note" class="mt-4 text-xs text-slate-400 leading-relaxed">
+                            Masukkan asumsi penjualan dan biaya untuk melihat analisis otomatis.
+                        </p>
+
+                        <button type="button" onclick="switchTab('sku')" class="no-print mt-5 w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition flex items-center justify-center gap-2">
+                            <span>Tarik ke Dokumen SKU</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- TAB 2: TEMPLATE STUDI KELAYAKAN USAHA (SKU)             -->
+        <!-- ======================================================= -->
+        <section id="tab-sku" class="tab-content hidden space-y-6">
+
+            <!-- Header Dokumen SKU -->
+            <div class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 border-t-4 border-t-indigo-600">
+                <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                    <div>
+                        <span class="inline-block px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold uppercase tracking-wider mb-2">Dokumen Laporan</span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">STUDI KELAYAKAN USAHA (SKU)</h2>
+                        <p class="text-sm text-slate-500 mt-1">Formulir siap isi 9 bagian lengkap. Bagian Aspek Keuangan otomatis terhubung dengan Kalkulator.</p>
+                    </div>
+                    <div class="text-left sm:text-right text-sm text-slate-600 space-y-1">
+                        <div>
+                            <span class="font-semibold">Tanggal:</span>
+                            <input type="date" id="sku-tanggal" class="ml-1 border-b border-slate-300 focus:outline-none focus:border-indigo-600 text-sm">
+                        </div>
+                        <div>
+                            <span class="font-semibold">Penyusun:</span>
+                            <input type="text" id="sku-penyusun" placeholder="Nama Anda / Tim" class="ml-1 border-b border-slate-300 focus:outline-none focus:border-indigo-600 text-sm w-40">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bagian 1: Ringkasan Eksekutif -->
+            <div class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2.5 mb-4">
+                    <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-sm font-bold">1</span>
+                    Ringkasan Eksekutif (Executive Summary)
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Gambaran Singkat Ide Bisnis</label>
+                        <textarea rows="3" placeholder="Jelaskan dalam 2–3 kalimat produk/jasa yang dijual, masalah yang diselesaikan, dan keunggulan utamanya..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Tujuan Dokumen</label>
+                        <select class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm bg-white">
+                            <option>Evaluasi Internal / Persiapan Buka Usaha</option>
+                            <option>Pengajuan Kredit Bank (KUR / Komersial)</option>
+                            <option>Pencarian Investor / Mitra Usaha</option>
+                            <option>Tugas Akademik / Kuliah</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Keputusan Sementara</label>
+                        <select class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm bg-white">
+                            <option>Layak Dijalankan</option>
+                            <option>Layak dengan Catatan / Perbaikan</option>
+                            <option>Belum Layak Dijalankan</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bagian 2: Profil Usaha & Legalitas -->
+            <div class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2.5 mb-4">
+                    <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-sm font-bold">2</span>
+                    Profil Usaha & Legalitas
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nama Usaha / Brand</label>
+                        <input type="text" id="sku-nama-usaha" oninput="syncNamaUsaha(this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Bentuk Badan Usaha</label>
+                        <input type="text" placeholder="Perorangan / PT Perorangan / CV / PT" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Visi Usaha</label>
+                        <textarea rows="2" placeholder="Tujuan jangka panjang usaha..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Misi Usaha</label>
+                        <textarea rows="2" placeholder="Langkah konkret untuk mencapai visi..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm"></textarea>
+                    </div>
+                </div>
+                <h4 class="text-sm font-bold text-slate-800 mb-2">Checklist Dokumen Legalitas</h4>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm print-table border border-slate-200 rounded-xl overflow-hidden">
+                        <thead class="bg-slate-50">
+                            <tr class="text-left text-xs font-semibold text-slate-600 uppercase">
+                                <th class="py-2.5 px-3">Jenis Dokumen</th>
+                                <th class="py-2.5 px-3 w-36">Status</th>
+                                <th class="py-2.5 px-3">Nomor / Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+                            <tr>
+                                <td class="py-2 px-3 font-medium">NIB (Nomor Induk Berusaha)</td>
+                                <td class="py-2 px-3">
+                                    <select class="w-full text-sm border border-slate-300 rounded-lg px-2 py-1 bg-white">
+                                        <option>Belum</option><option>Proses</option><option>Ada</option>
+                                    </select>
+                                </td>
+                                <td class="py-2 px-3"><input type="text" placeholder="Nomor NIB / target selesai" class="w-full text-sm border border-slate-200 rounded-lg px-2 py-1"></td>
+                            </tr>
+                            <tr>
+                                <td class="py-2 px-3 font-medium">NPWP Badan / Pribadi</td>
+                                <td class="py-2 px-3">
+                                    <select class="w-full text-sm border border-slate-300 rounded-lg px-2 py-1 bg-white">
+                                        <option>Ada</option><option>Proses</option><option>Belum</option>
+                                    </select>
+                                </td>
+                                <td class="py-2 px-3"><input type="text" placeholder="Nomor NPWP" class="w-full text-sm border border-slate-200 rounded-lg px-2 py-1"></td>
+                            </tr>
+                            <tr>
+                                <td class="py-2 px-3 font-medium">Sertifikat Halal / BPOM / PIRT</td>
+                                <td class="py-2 px-3">
+                                    <select class="w-full text-sm border border-slate-300 rounded-lg px-2 py-1 bg-white">
+                                        <option>Belum</option><option>Proses</option><option>Ada</option><option>Tidak Perlu</option>
+                                    </select>
+                                </td>
+                                <td class="py-2 px-3"><input type="text" placeholder="Keterangan izin edar/halal" class="w-full text-sm border border-slate-200 rounded-lg px-2 py-1"></td>
+                            </tr>
+                            <tr>
+                                <td class="py-2 px-3 font-medium">Izin Lokasi / Perjanjian Sewa Tempat</td>
+                                <td class="py-2 px-3">
+                                    <select class="w-full text-sm border border-slate-300 rounded-lg px-2 py-1 bg-white">
+                                        <option>Belum</option><option>Proses</option><option>Ada</option>
+                                    </select>
+                                </td>
+                                <td class="py-2 px-3"><input type="text" placeholder="Masa berlaku sewa / alamat" class="w-full text-sm border border-slate-200 rounded-lg px-2 py-1"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Bagian 3: Aspek Pasar & Pemasaran -->
+            <div class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2.5 mb-4">
+                    <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-sm font-bold">3</span>
+                    Aspek Pasar & Pemasaran
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Segmentasi & Target Pelanggan</label>
+                        <textarea rows="3" placeholder="Usia, pekerjaan, daya beli, domisili, dan kebiasaan belanja pelanggan utama..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Estimasi Ukuran Pasar & Permintaan</label>
+                        <textarea rows="3" placeholder="Jumlah potensi pelanggan di sekitar lokasi atau target transaksi per bulan..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm"></textarea>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Analisis Kompetitor & Keunggulan Bersaing</label>
+                        <textarea rows="2" placeholder="Sebutkan 2–3 kompetitor terdekat, kelebihan/kekurangan mereka, dan pembeda usaha Anda..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm"></textarea>
+                    </div>
+                    <div class="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-indigo-700 uppercase mb-1">Product (Produk)</label>
+                            <input type="text" placeholder="Kualitas, varian, kemasan..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-indigo-700 uppercase mb-1">Price (Harga)</label>
+                            <input type="text" placeholder="Strategi penetapan harga & promo..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-indigo-700 uppercase mb-1">Place (Distribusi)</label>
+                            <input type="text" placeholder="Toko fisik, GrabFood/GoFood, marketplace..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-indigo-700 uppercase mb-1">Promotion (Promosi)</label>
+                            <input type="text" placeholder="Instagram/TikTok, diskon pembukaan..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bagian 4: Aspek Teknis & Operasional -->
+            <div class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2.5 mb-4">
+                    <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-sm font-bold">4</span>
+                    Aspek Teknis & Operasional
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Lokasi & Tata Letak</label>
+                        <textarea rows="2" placeholder="Alasan pemilihan lokasi, akses parkir, kedekatan dengan target pasar..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Kapasitas Produksi / Layanan</label>
+                        <textarea rows="2" placeholder="Kapasitas maksimal per hari dan jam operasional..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Alur Proses Bisnis / Produksi</label>
+                        <textarea rows="2" placeholder="1. Pengadaan -> 2. Produksi -> 3. Quality Control -> 4. Penjualan..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Bahan Baku & Supplier Utama</label>
+                        <textarea rows="2" placeholder="Sumber bahan baku, sistem pembelian, dan supplier cadangan..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bagian 5: Aspek Manajemen & SDM -->
+            <div class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2.5 mb-4">
+                    <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-sm font-bold">5</span>
+                    Aspek Manajemen & Sumber Daya Manusia (SDM)
+                </h3>
+                <textarea rows="3" placeholder="Jelaskan struktur organisasi, jumlah karyawan yang dibutuhkan, pembagian tugas/shift, serta sistem penggajian atau pelatihan..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
+            </div>
+
+            <!-- Bagian 6: Aspek Keuangan (Sinkron Otomatis) -->
+            <div class="print-card bg-emerald-50/70 rounded-2xl border border-emerald-200 shadow-sm p-5 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h3 class="text-lg font-bold text-emerald-950 flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-sm font-bold">6</span>
+                        Aspek Keuangan (Terhubung Otomatis dari Kalkulator)
+                    </h3>
+                    <span class="no-print text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 flex items-center gap-1.5">
+                        <i class="fa-solid fa-link"></i> Sinkron Real-time
+                    </span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mb-4">
+                    <div class="bg-white rounded-xl border border-emerald-200 p-3.5">
+                        <p class="text-xs text-slate-500">Total Investasi Awal</p>
+                        <p id="sku-investasi" class="text-base font-bold text-slate-900 mt-0.5">Rp 0</p>
+                    </div>
+                    <div class="bg-white rounded-xl border border-emerald-200 p-3.5">
+                        <p class="text-xs text-slate-500">Omzet / Bulan</p>
+                        <p id="sku-omzet" class="text-base font-bold text-emerald-700 mt-0.5">Rp 0</p>
+                    </div>
+                    <div class="bg-white rounded-xl border border-emerald-200 p-3.5">
+                        <p class="text-xs text-slate-500">Biaya Operasional / Bulan</p>
+                        <p id="sku-biaya-ops" class="text-base font-bold text-rose-700 mt-0.5">Rp 0</p>
+                    </div>
+                    <div class="bg-white rounded-xl border border-emerald-200 p-3.5">
+                        <p class="text-xs text-slate-500">Laba Bersih / Bulan</p>
+                        <p id="sku-laba" class="text-base font-bold text-emerald-700 mt-0.5">Rp 0</p>
+                    </div>
+                    <div class="bg-white rounded-xl border border-emerald-200 p-3.5">
+                        <p class="text-xs text-slate-500">Margin Keuntungan</p>
+                        <p id="sku-margin" class="text-base font-bold text-indigo-700 mt-0.5">0%</p>
+                    </div>
+                    <div class="bg-white rounded-xl border border-emerald-200 p-3.5">
+                        <p class="text-xs text-slate-500">BEP (Unit / Bulan)</p>
+                        <p id="sku-bep" class="text-base font-bold text-amber-700 mt-0.5">0 unit</p>
+                    </div>
+                    <div class="bg-white rounded-xl border border-emerald-200 p-3.5 sm:col-span-2 lg:col-span-2">
+                        <p class="text-xs text-slate-500">Estimasi Balik Modal (Payback Period)</p>
+                        <p id="sku-payback" class="text-base font-bold text-emerald-700 mt-0.5">0 bulan</p>
+                    </div>
+                </div>
+                <label class="block text-xs font-semibold text-emerald-900 uppercase mb-1">Catatan Tambahan Keuangan / Sumber Pendanaan</label>
+                <textarea rows="2" placeholder="Misal: 70% modal sendiri, 30% pinjaman keluarga/KUR. Proyeksi kenaikan penjualan 10% di tahun ke-2..." class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 bg-white text-sm"></textarea>
+            </div>
+
+            <!-- Bagian 7: Aspek Hukum, Sosial, Ekonomi & Lingkungan -->
+            <div class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2.5 mb-4">
+                    <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-sm font-bold">7</span>
+                    Aspek Hukum, Sosial, Ekonomi & Lingkungan
+                </h3>
+                <textarea rows="3" placeholder="Jelaskan kepatuhan terhadap aturan daerah, dampak penyerapan tenaga kerja lokal, dan cara pengelolaan limbah (sampah kemasan/air cucian)..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
+            </div>
+
+            <!-- Bagian 8: Analisis Risiko & Rencana Mitigasi -->
+            <div class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2.5 mb-4">
+                    <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-sm font-bold">8</span>
+                    Analisis Risiko & Rencana Mitigasi
+                </h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm print-table border border-slate-200">
+                        <thead class="bg-slate-50">
+                            <tr class="text-left text-xs font-semibold text-slate-600 uppercase">
+                                <th class="py-2.5 px-3 w-40">Jenis Risiko</th>
+                                <th class="py-2.5 px-3">Potensi Masalah</th>
+                                <th class="py-2.5 px-3">Rencana Mitigasi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+                            <tr>
+                                <td class="py-2 px-3 font-medium">Risiko Pasar</td>
+                                <td class="py-2 px-3"><input type="text" value="Sepi pembeli di bulan-bulan awal" class="w-full text-sm border border-slate-200 rounded-lg px-2 py-1"></td>
+                                <td class="py-2 px-3"><input type="text" value="Promo pembukaan, optimasi media sosial & ojek online" class="w-full text-sm border border-slate-200 rounded-lg px-2 py-1"></td>
+                            </tr>
+                            <tr>
+                                <td class="py-2 px-3 font-medium">Risiko Suplai</td>
+                                <td class="py-2 px-3"><input type="text" value="Kenaikan harga bahan baku" class="w-full text-sm border border-slate-200 rounded-lg px-2 py-1"></td>
+                                <td class="py-2 px-3"><input type="text" value="Memiliki minimal 2 supplier cadangan & stok aman" class="w-full text-sm border border-slate-200 rounded-lg px-2 py-1"></td>
+                            </tr>
+                            <tr>
+                                <td class="py-2 px-3 font-medium">Risiko Operasional</td>
+                                <td class="py-2 px-3"><input type="text" value="Kerusakan peralatan utama" class="w-full text-sm border border-slate-200 rounded-lg px-2 py-1"></td>
+                                <td class="py-2 px-3"><input type="text" value="Jadwal perawatan rutin & dana cadangan servis" class="w-full text-sm border border-slate-200 rounded-lg px-2 py-1"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Bagian 9: Kesimpulan & Rekomendasi -->
+            <div class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2.5 mb-4">
+                    <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-sm font-bold">9</span>
+                    Kesimpulan & Rekomendasi
+                </h3>
+                <textarea rows="3" placeholder="Rangkum alasan utama usaha ini layak dijalankan dan 3 langkah pertama yang akan segera dieksekusi..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="no-print bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <span>Aplikasi Analisa Usaha & Studi Kelayakan Usaha (SKU)</span>
+            <span>Semua perhitungan dilakukan secara lokal di browser Anda.</span>
+        </div>
+    </footer>
+
+    <script>
+        // Format Rupiah helper
+        const formatRp = (num) => {
+            const val = Number.isFinite(num) ? Math.round(num) : 0;
+            const prefix = val < 0 ? '-Rp ' : 'Rp ';
+            return prefix + Math.abs(val).toLocaleString('id-ID');
+        };
+
+        // Toast notifikasi
+        function showToast(msg, isSuccess = true) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+            toastMsg.textContent = msg;
+            toastIcon.className = isSuccess
+                ? 'fa-solid fa-circle-check text-emerald-400'
+                : 'fa-solid fa-circle-info text-indigo-400';
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            }, 2500);
+        }
+
+        // State data default (Kedai Kopi)
+        let activeTab = 'calc';
+
+        function switchTab(tab) {
+            activeTab = tab;
+            const calcSec = document.getElementById('tab-calc');
+            const skuSec = document.getElementById('tab-sku');
+            const btnCalc = document.getElementById('tab-btn-calc');
+            const btnSku = document.getElementById('tab-btn-sku');
+
+            if (tab === 'calc') {
+                calcSec.classList.remove('hidden');
+                calcSec.classList.add('active-print');
+                skuSec.classList.add('hidden');
+                skuSec.classList.remove('active-print');
+
+                btnCalc.className = 'tab-btn whitespace-nowrap px-4 py-3 border-b-2 font-semibold text-sm flex items-center gap-2 border-indigo-600 text-indigo-600 transition';
+                btnSku.className = 'tab-btn whitespace-nowrap px-4 py-3 border-b-2 font-semibold text-sm flex items-center gap-2 border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300 transition';
+            } else {
+                skuSec.classList.remove('hidden');
+                skuSec.classList.add('active-print');
+                calcSec.classList.add('hidden');
+                calcSec.classList.remove('active-print');
+
+                btnSku.className = 'tab-btn whitespace-nowrap px-4 py-3 border-b-2 font-semibold text-sm flex items-center gap-2 border-indigo-600 text-indigo-600 transition';
+                btnCalc.className = 'tab-btn whitespace-nowrap px-4 py-3 border-b-2 font-semibold text-sm flex items-center gap-2 border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300 transition';
+            }
+            calculateAll();
+        }
+
+        function syncNamaUsaha(val) {
+            const c = document.getElementById('namaUsaha');
+            const s = document.getElementById('sku-nama-usaha');
+            if (c.value !== val) c.value = val;
+            if (s.value !== val) s.value = val;
+        }
+
+        function printActiveTab() {
+            const now = new Date().toLocaleDateString('id-ID', {
+                day: 'numeric', month: 'long', year: 'numeric'
+            });
+            const el = document.getElementById('print-date-calc');
+            if (el) el.textContent = now;
+            window.print();
+        }
+
+        // Tambah Baris Biaya Investasi Awal
+        function addInvestasiRow(nama = '', qty = 1, harga = 0) {
+            const tbody = document.getElementById('investasi-tbody');
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="py-2 pr-2">
+                    <input type="text" value="${nama}" placeholder="Nama alat / biaya" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500">
+                </td>
+                <td class="py-2 px-2">
+                    <input type="number" min="0" value="${qty}" oninput="calculateAll()" class="inv-qty w-full px-2 py-1.5 rounded-lg border border-slate-300 text-sm text-center focus:ring-2 focus:ring-indigo-500">
+                </td>
+                <td class="py-2 px-2">
+                    <input type="number" min="0" step="1000" value="${harga}" oninput="calculateAll()" class="inv-harga w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500">
+                </td>
+                <td class="inv-total py-2 px-2 text-right font-semibold text-slate-800 whitespace-nowrap">Rp 0</td>
+                <td class="py-2 pl-2 text-center no-print">
+                    <button type="button" onclick="this.closest('tr').remove(); calculateAll();" class="text-slate-400 hover:text-rose-600 p-1 transition" title="Hapus baris">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+            calculateAll();
+        }
+
+        // Tambah Baris Biaya Tetap
+        function addTetapRow(nama = '', nominal = 0) {
+            const tbody = document.getElementById('tetap-tbody');
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="py-2 pr-2">
+                    <input type="text" value="${nama}" placeholder="Contoh: Sewa tempat, Gaji" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500">
+                </td>
+                <td class="py-2 px-2">
+                    <input type="number" min="0" step="10000" value="${nominal}" oninput="calculateAll()" class="tetap-nominal w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm text-right focus:ring-2 focus:ring-indigo-500">
+                </td>
+                <td class="py-2 pl-2 text-center no-print">
+                    <button type="button" onclick="this.closest('tr').remove(); calculateAll();" class="text-slate-400 hover:text-rose-600 p-1 transition" title="Hapus baris">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+            calculateAll();
+        }
+
+        // Tambah Baris Biaya Variabel
+        function addVariabelRow(nama = '', basis = 'unit', nominal = 0) {
+            const tbody = document.getElementById('variabel-tbody');
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="py-2 pr-2">
+                    <input type="text" value="${nama}" placeholder="Contoh: Bahan baku, Cup" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500">
+                </td>
+                <td class="py-2 px-2">
+                    <select onchange="calculateAll()" class="var-basis w-full px-2 py-1.5 rounded-lg border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-indigo-500">
+                        <option value="unit" ${basis === 'unit' ? 'selected' : ''}>Per Unit</option>
+                        <option value="bulan" ${basis === 'bulan' ? 'selected' : ''}>Per Bulan</option>
+                    </select>
+                </td>
+                <td class="py-2 px-2">
+                    <input type="number" min="0" step="500" value="${nominal}" oninput="calculateAll()" class="var-nominal w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500">
+                </td>
+                <td class="var-total py-2 px-2 text-right font-semibold text-slate-800 whitespace-nowrap">Rp 0</td>
+                <td class="py-2 pl-2 text-center no-print">
+                    <button type="button" onclick="this.closest('tr').remove(); calculateAll();" class="text-slate-400 hover:text-rose-600 p-1 transition" title="Hapus baris">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+            calculateAll();
+        }
+
+        // Kalkulasi Utama Real-time
+        function calculateAll() {
+            const hargaJual = parseFloat(document.getElementById('hargaJual').value) || 0;
+            const targetHarian = parseFloat(document.getElementById('targetHarian').value) || 0;
+            const hariKerja = parseFloat(document.getElementById('hariKerja').value) || 0;
+            const totalUnit = targetHarian * hariKerja;
+
+            document.getElementById('totalUnitBulan').textContent = totalUnit.toLocaleString('id-ID');
+
+            // 1. Hitung Total Investasi Awal
+            let totalInvestasi = 0;
+            document.querySelectorAll('#investasi-tbody tr').forEach(row => {
+                const qty = parseFloat(row.querySelector('.inv-qty').value) || 0;
+                const harga = parseFloat(row.querySelector('.inv-harga').value) || 0;
+                const sub = qty * harga;
+                totalInvestasi += sub;
+                row.querySelector('.inv-total').textContent = formatRp(sub);
+            });
+            document.getElementById('subtotal-investasi').textContent = formatRp(totalInvestasi);
+
+            // 2. Hitung Total Biaya Tetap per Bulan
+            let totalTetap = 0;
+            document.querySelectorAll('#tetap-tbody tr').forEach(row => {
+                const nom = parseFloat(row.querySelector('.tetap-nominal').value) || 0;
+                totalTetap += nom;
+            });
+            document.getElementById('subtotal-tetap').textContent = formatRp(totalTetap);
+
+            // 3. Hitung Total Biaya Variabel per Bulan
+            let totalVariabel = 0;
+            document.querySelectorAll('#variabel-tbody tr').forEach(row => {
+                const basis = row.querySelector('.var-basis').value;
+                const nom = parseFloat(row.querySelector('.var-nominal').value) || 0;
+                const sub = basis === 'unit' ? nom * totalUnit : nom;
+                totalVariabel += sub;
+                row.querySelector('.var-total').textContent = formatRp(sub);
+            });
+            document.getElementById('subtotal-variabel').textContent = formatRp(totalVariabel);
+
+            // 4. Ringkasan Keuangan
+            const omzet = hargaJual * totalUnit;
+            const totalBiayaOps = totalTetap + totalVariabel;
+            const labaBersih = omzet - totalBiayaOps;
+            const margin = omzet > 0 ? (labaBersih / omzet) * 100 : 0;
+
+            // Biaya Variabel per Unit efektif
+            const varPerUnit = totalUnit > 0 ? totalVariabel / totalUnit : 0;
+            const contributionMargin = hargaJual - varPerUnit;
+            const bepUnit = contributionMargin > 0 ? Math.ceil(totalTetap / contributionMargin) : null;
+            const payback = labaBersih > 0 ? (totalInvestasi / labaBersih) : null;
+
+            // Update Panel Kalkulator
+            document.getElementById('res-investasi').textContent = formatRp(totalInvestasi);
+            document.getElementById('res-omzet').textContent = formatRp(omzet);
+            document.getElementById('res-biaya-ops').textContent = formatRp(totalBiayaOps);
+
+            const elLaba = document.getElementById('res-laba');
+            const badge = document.getElementById('status-badge');
+            elLaba.textContent = formatRp(labaBersih);
+
+            if (labaBersih > 0) {
+                elLaba.className = 'text-lg font-extrabold text-emerald-400';
+                badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                badge.textContent = 'Untung';
+            } else if (labaBersih < 0) {
+                elLaba.className = 'text-lg font-extrabold text-rose-400';
+                badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30';
+                badge.textContent = 'Rugi';
+            } else {
+                elLaba.className = 'text-lg font-extrabold text-slate-300';
+                badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-slate-700 text-slate-300';
+                badge.textContent = 'Impas';
+            }
+
+            document.getElementById('res-margin').textContent = margin.toFixed(1).replace('.', ',') + '%';
+            document.getElementById('res-bep').textContent = bepUnit !== null ? bepUnit.toLocaleString('id-ID') + ' unit' : 'Tidak tercapai';
+            document.getElementById('res-payback').textContent = payback !== null ? payback.toFixed(1).replace('.', ',') + ' bulan' : 'Belum balik modal';
+
+            const noteEl = document.getElementById('res-note');
+            if (labaBersih > 0 && bepUnit !== null) {
+                noteEl.textContent = `Target ${totalUnit.toLocaleString('id-ID')} unit/bulan sudah melampaui titik impas (${bepUnit.toLocaleString('id-ID')} unit/bulan).`;
+            } else if (contributionMargin <= 0) {
+                noteEl.textContent = 'Perhatian: Harga jual per unit lebih kecil atau sama dengan biaya variabel per unit.';
+            } else {
+                noteEl.textContent = 'Naikkan target penjualan atau efisiensi biaya tetap/variabel agar mencapai laba positif.';
+            }
+
+            // Sinkronkan ke Tab 2 (SKU)
+            document.getElementById('sku-investasi').textContent = formatRp(totalInvestasi);
+            document.getElementById('sku-omzet').textContent = formatRp(omzet);
+            document.getElementById('sku-biaya-ops').textContent = formatRp(totalBiayaOps);
+            document.getElementById('sku-laba').textContent = formatRp(labaBersih);
+            document.getElementById('sku-margin').textContent = margin.toFixed(1).replace('.', ',') + '%';
+            document.getElementById('sku-bep').textContent = bepUnit !== null ? bepUnit.toLocaleString('id-ID') + ' unit' : 'Tidak tercapai';
+            document.getElementById('sku-payback').textContent = payback !== null ? payback.toFixed(1).replace('.', ',') + ' bulan' : 'Belum balik modal';
+        }
+
+        // Load Data Contoh Default (Kedai Kopi)
+        function resetDefaultData() {
+            syncNamaUsaha('Kedai Kopi Senja');
+            document.getElementById('hargaJual').value = 18000;
+            document.getElementById('targetHarian').value = 60;
+            document.getElementById('hariKerja').value = 26;
+
+            document.getElementById('investasi-tbody').innerHTML = '';
+            addInvestasiRow('Mesin Kopi Espresso & Grinder', 1, 12000000);
+            addInvestasiRow('Renovasi Booth / Meja Bar', 1, 6500000);
+            addInvestasiRow('Kulkas Showcase / Freezer', 1, 3500000);
+            addInvestasiRow('Peralatan Seduh & Cup Sealer', 1, 2500000);
+            addInvestasiRow('Deposit Sewa Tempat Awal', 1, 3000000);
+
+            document.getElementById('tetap-tbody').innerHTML = '';
+            addTetapRow('Sewa Tempat / Bulan', 2500000);
+            addTetapRow('Gaji Barista (2 orang)', 4000000);
+            addTetapRow('Internet & Aplikasi Kasir', 350000);
+            addTetapRow('Promosi Media Sosial', 500000);
+
+            document.getElementById('variabel-tbody').innerHTML = '';
+            addVariabelRow('Biji Kopi, Susu & Sirup', 'unit', 6500);
+            addVariabelRow('Cup, Sedotan & Kemasan', 'unit', 1500);
+            addVariabelRow('Listrik, Air & Gas Produksi', 'bulan', 750000);
+
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('sku-tanggal').value = today;
+
+            calculateAll();
+            showToast('Data contoh Kedai Kopi dimuat');
+        }
+
+        // Inisialisasi saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            resetDefaultData();
+        });
+    </script>
+</body>
+</html>
