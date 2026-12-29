@@ -1,0 +1,6 @@
+from pathlib import Path
+
+path = Path("/mnt/data/.assetsignore")
+path.write_text("*\n!index.html\n", encoding="utf-8")
+
+print(f"File dibuat: {path}")
